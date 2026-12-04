@@ -116,6 +116,25 @@ class GeminiDecisionClientTest < Minitest::Test
     assert_no_decision decide(client(Net::OpenTimeout.new)), :unreachable, /zaman aşımı/
   end
 
+  # Yeni AI Studio anahtarları "AQ." ile başlar; format kontrol edilmez, yalnızca x-goog-api-key başlığında gider.
+  # (Sahte anahtarlar bilerek kısa: secret tarama desenine takılmazlar.)
+  def test_any_non_empty_key_format_is_sent_only_in_goog_header
+    ["AQ.yeni-format", "AIza-eski", "herhangi"].each do |key|
+      transport = TestSupport::FakeTransport.new(ok)
+      G.new(api_key: key, transport: transport).decide(state: "s", instructions: "i", options: OPTIONS)
+      headers = transport.calls.fetch(0).fetch(:headers)
+      assert_equal({ "x-goog-api-key" => key, "Content-Type" => "application/json" }, headers)
+      refute_includes transport.calls.fetch(0).fetch(:uri).to_s, key
+
+      probe_transport = TestSupport::FakeTransport.new(json(200, { "candidates" => [{}] }))
+      Yenilik::GeminiLlmProbe.new(api_key: key, model: "gemini-3.5-flash-lite", transport: probe_transport)
+                             .measure(state: "s", instructions: "i", options: [])
+      assert_equal({ "x-goog-api-key" => key, "Content-Type" => "application/json" },
+                   probe_transport.calls.fetch(0).fetch(:headers))
+      refute_includes probe_transport.calls.fetch(0).fetch(:uri).to_s, key
+    end
+  end
+
   def test_gemini_llm_probe_uses_generate_content
     body = { "candidates" => [{ "content" => { "parts" => [{ "text" => "tight_coupling" }] } }] }
     transport = TestSupport::FakeTransport.new(json(200, body))

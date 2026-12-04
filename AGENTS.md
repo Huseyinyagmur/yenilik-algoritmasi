@@ -48,10 +48,11 @@ test/                            Minitest (ağsız)
 
 ## Gizli anahtar politikası
 - Her sağlayıcı kendi anahtarını kendi `ENV.fetch` çağrısıyla okur: `ENV.fetch("GEMINI_API_KEY", "")` ve `ENV.fetch("OPENROUTER_API_KEY", "")`. Anahtar koda, dosyaya, örnek çıktıya ya da commit'e asla yazılmaz.
-- Gemini anahtarı URL'ye (`?key=`) konmaz, yalnızca `x-goog-api-key` başlığında gönderilir.
+- Gemini anahtarı URL'ye (`?key=`) konmaz ve `Authorization: Bearer` olarak gönderilmez; yalnızca `x-goog-api-key` başlığında gider. Yeni `AQ.` formatındaki anahtarlar Bearer ile 401 verir.
+- Anahtar formatı (`AQ.` veya `AIza`) kontrol edilmez; yalnızca boş olmadığına bakılır. Format Google'a göre değişebilir.
 - Anahtar yoksa program Türkçe bir mesajla çıkar (çıkış kodu 1) ve stack trace göstermez.
 - `.gitignore` şu dosyaları dışarıda tutar: `.env`, `.env.*`, `*.key`, `coverage/`, `.DS_Store`.
-- Her commit'ten önce şu komut çalıştırılır ve çıktısı boş olmalıdır: `git diff --cached | grep -nE "sk-or-v1-[A-Za-z0-9]+|AIza[0-9A-Za-z_-]{35}"`
+- Her commit'ten önce şu komut çalıştırılır ve çıktısı boş olmalıdır: `git diff --cached | grep -nE "sk-or-v1-[A-Za-z0-9]+|AIza[0-9A-Za-z_-]{35}|AQ\.[A-Za-z0-9_-]{20,}"`
 
 ## Çalıştırma
 ```bash

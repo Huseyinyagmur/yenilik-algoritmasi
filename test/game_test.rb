@@ -85,6 +85,14 @@ class CliTest < Minitest::Test
     assert_includes err, "OPENROUTER_API_KEY ortam değişkeni tanımlı değil"
   end
 
+  def test_key_format_is_not_validated_only_emptiness
+    ["AQ.yeni", "AIza-eski", "x"].each do |key|
+      code, _out, err = run_cli([], env: { "GEMINI_API_KEY" => key })
+      assert_equal 0, code, err # girdi yok -> oyun başlar ve temiz çıkar
+    end
+    assert_equal 1, run_cli([], env: { "GEMINI_API_KEY" => "   " }).first
+  end
+
   def test_unknown_provider_is_rejected
     code, _out, err = run_cli([], env: { "DECISION_PROVIDER" => "bilinmeyen", "GEMINI_API_KEY" => "g" })
     assert_equal 2, code
