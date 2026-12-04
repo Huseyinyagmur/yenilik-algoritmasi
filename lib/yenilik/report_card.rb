@@ -31,12 +31,31 @@ module Yenilik
     LABEL_WIDTH = 16
     WARNING = "⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — " \
               "öneriyi körü körüne uygulama."
-    HEADERS = ["Adım", "Senin seçimin", "Modelin 1. seçimi (%)", "2. güçlü (%)",
-               "Seçimine olasılık", "Puan/Ceza", "Jev (ms)"].freeze
+    BASE_HEADERS = ["Adım", "Senin seçimin", "Modelin 1. seçimi (%)", "2. güçlü (%)",
+                    "Seçimine olasılık", "Puan/Ceza"].freeze
+    NO_DECISION_TEXT = {
+      unreachable: "Model ulaşılamadı — karar yok",
+      invalid: "Model yanıtı geçersiz — karar yok",
+      refusal: "Model reddetti / girdi engellendi — karar yok"
+    }.freeze
 
-    def initialize(palette:, min_confidence: Scoring::DEFAULT_MIN_CONFIDENCE)
+    # system1_name: karnede kullanılan kısa ad ("Gemini Decision" / "Jev")
+    # provider_label: sağlayıcı adı, requested_model: istenen model kimliği
+    def initialize(palette:, min_confidence: Scoring::DEFAULT_MIN_CONFIDENCE, system1_name: "Jev",
+                   provider_label: nil, requested_model: nil)
       @palette = palette
       @min_confidence = min_confidence
+      @system1_name = system1_name
+      @provider_label = provider_label
+      @requested_model = requested_model
+    end
+
+    def headers
+      BASE_HEADERS + ["#{@system1_name} (ms)"]
+    end
+
+    def no_decision_text(decision)
+      NO_DECISION_TEXT.fetch(decision.status) { "Karar yok" }
     end
 
     def self.percent(probability)
@@ -48,7 +67,7 @@ module Yenilik
       head = "Adım #{record.number} (#{record.title}):"
       user = "Sen #{record.label(record.user_choice)} dedin"
       decision = record.decision
-      return "#{head} Model ulaşılamadı — karar yok (#{decision.error_message}). #{user} → puanlanmadı." unless decision.ok?
+      return "#{head} #{no_decision_text(decision)} (#{decision.error_message}). #{user} → puanlanmadı." unless decision.ok?
 
       (first_key, first_p), (second_key, second_p) = decision.top(2)
       model = "Model #{self.class.percent(first_p)} #{record.label(first_key)} dedi"
@@ -70,14 +89,14 @@ module Yenilik
     end
 
     def render(records, llm_result: nil)
-      lines = [@palette.paint("=== KARNE ===", :bold, :cyan), table(records),
+      lines = [@palette.paint("=== KARNE ===", :bold, :cyan), *provider_line, table(records),
                @palette.paint("Seçimine olasılık = senin seçimine modelin verdiği olasılık. " \
                               "Fail-closed ve karar yok adımları puanlanmaz.", :gray), ""]
       records.each do |record|
         lines << "  #{step_sentence(record)}"
         lines << "    #{warning_line(record)}" if record.score.status == :fail_closed
         if record.score.status == :no_decision
-          lines << "    #{@palette.paint('✖ Model ulaşılamadı — karar yok. Rastgele seçim yapılmadı; adım puanlanmadı.', :red)}"
+          lines << "    #{@palette.paint("✖ #{no_decision_text(record.decision)} (fail-closed). Rastgele seçim yapılmadı; adım puanlanmadı.", :red)}"
         end
       end
       lines.concat(divergence_notes(records))
@@ -87,9 +106,10 @@ module Yenilik
 
     def table(records)
       rows = records.map { row_cells(_1) }
-      widths = HEADERS.each_index.map { |i| ([HEADERS[i]] + rows.map { _1[i].first }).map(&:length).max }
+      titles = headers
+      widths = titles.each_index.map { |i| ([titles[i]] + rows.map { _1[i].first }).map(&:length).max }
       border = "+#{widths.map { '-' * (_1 + 2) }.join('+')}+"
-      header = "| #{HEADERS.each_with_index.map { |h, i| @palette.paint(h.ljust(widths[i]), :bold) }.join(' | ')} |"
+      header = "| #{titles.each_with_index.map { |h, i| @palette.paint(h.ljust(widths[i]), :bold) }.join(' | ')} |"
       body = rows.map do |cells|
         "| #{cells.each_with_index.map { |(text, styles), i| @palette.paint(text.ljust(widths[i]), *styles) }.join(' | ')} |"
       end
@@ -98,27 +118,27 @@ module Yenilik
 
     def latency_summary(records)
       values = latencies(records)
-      return @palette.paint("Jev süreleri: başarılı çağrı yok, ölçüm yapılamadı.", :red) if values.empty?
+      return @palette.paint("#{@system1_name} süreleri: başarılı çağrı yok, ölçüm yapılamadı.", :red) if values.empty?
 
       avg = values.sum / values.size
       models = records.map(&:decision).select(&:ok?).filter_map(&:model).uniq
-      "Jev süreleri (#{values.size} başarılı çağrı): ortalama #{fmt_ms(avg)} ms | " \
+      "#{@system1_name} süreleri (#{values.size} başarılı çağrı): ortalama #{fmt_ms(avg)} ms | " \
         "min #{fmt_ms(values.min)} ms | max #{fmt_ms(values.max)} ms" +
         (models.empty? ? "" : "\nYanıt veren model sürümü: #{models.join(', ')}")
     end
 
     def system_box(records, llm_result)
       values = latencies(records)
-      content = ["System 1 (Jev) vs System 2 (generative LLM)"]
+      content = ["System 1 (#{@system1_name}) vs System 2 (generative LLM)"]
       if values.empty?
-        content << "Jev ölçümü yok; karşılaştırma yapılamadı."
+        content << "#{@system1_name} ölçümü yok; karşılaştırma yapılamadı."
         content.concat(llm_lines(llm_result, nil)) if llm_result
       else
         avg = values.sum / values.size
-        content << "Jev bu turda ortalama #{fmt_ms(avg)} ms."
+        content << "#{@system1_name} bu turda ortalama #{fmt_ms(avg)} ms."
         content << "Ders notu referansı: generative LLM #{LLM_REFERENCE_MS.min / 1000}–#{LLM_REFERENCE_MS.max / 1000} sn " \
                    "(REFERANS değer, bu çalıştırmada ölçülmedi)."
-        content << "→ Jev referans LLM'den ~#{ratio(LLM_REFERENCE_MS.min, avg)}–#{ratio(LLM_REFERENCE_MS.max, avg)} kat hızlı."
+        content << "→ #{@system1_name} referans LLM'den ~#{ratio(LLM_REFERENCE_MS.min, avg)}–#{ratio(LLM_REFERENCE_MS.max, avg)} kat hızlı."
         content.concat(llm_lines(llm_result, avg)) if llm_result
       end
       width = content.map(&:length).max
@@ -128,13 +148,19 @@ module Yenilik
 
     private
 
+    def provider_line
+      return [] unless @provider_label
+
+      [@palette.paint("Karar sağlayıcısı: #{@provider_label} | istenen model: #{@requested_model}", :gray)]
+    end
+
     def llm_lines(result, jev_avg)
       return ["GERÇEK LLM ölçümü (#{result.model}) başarısız: #{result.error_message}"] unless result.ok?
 
       measured = "GERÇEK ölçüm (--llm-olc): #{result.model} #{fmt_ms(result.latency_ms)} ms"
       return [measured] unless jev_avg
 
-      [measured, "→ Bu ölçüme göre Jev ~#{ratio(result.latency_ms, jev_avg)} kat hızlı."]
+      [measured, "→ Bu ölçüme göre #{@system1_name} ~#{ratio(result.latency_ms, jev_avg)} kat hızlı."]
     end
 
     def row_cells(record)

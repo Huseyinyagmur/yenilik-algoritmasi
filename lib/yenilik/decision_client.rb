@@ -13,7 +13,7 @@ module Yenilik
   class HttpTransport
     Response = Data.define(:code, :body)
 
-    # Testler bu değişkeni "1" yapar: gerçek ağ çağrısı denenirse test hata verir.
+    # Testler YENILIK_AGSIZ=1 yapar: gerçek ağ çağrısı denenirse test hata verir.
     class NetworkDisabledError < StandardError; end
 
     def initialize(open_timeout: 5, read_timeout: 15)
@@ -39,13 +39,13 @@ module Yenilik
     end
   end
 
-  # OpenRouter Decisions API (Jev) istemcisi.
-  # Şema kaynağı: https://openrouter.ai/docs/api/reference/decisions (alpha; şema değişebilir)
-  # API JSON'u String anahtarlarla okunur; dönüşte iç domain için Symbol'e yalnızca
-  # bilinen seçenek anahtarları üzerinden eşlenir (güvenilmeyen girdiden to_sym yapılmaz).
+  # Karar sağlayıcılarının ortak tabanı. Akış: istek -> HTTP durum kontrolü -> şema doğrulama -> Decision.
+  # Alt sınıflar yalnızca uç noktayı, başlıkları, istek gövdesini ve sağlayıcıya özgü
+  # engelleme/sürüm bilgisini tanımlar. Yanıtın "choice" cevap şekli iki sağlayıcıda aynıdır:
+  #   answers.<anahtar> = { "type" => "choice", "choice" => String, "probabilities" => { String => Float } }
+  # API JSON'u String anahtarlarla okunur; dönüşte iç domain için Symbol'e yalnızca bilinen
+  # seçenek anahtarları üzerinden eşlenir (güvenilmeyen girdiden to_sym yapılmaz).
   class DecisionClient
-    ENDPOINT = URI("https://openrouter.ai/api/alpha/decisions")
-    DEFAULT_MODEL = "typesafe/jev-1.14"
     QUESTION_KEY = "adim"
     PROBABILITY_SUM_TOLERANCE = 0.05
 
@@ -54,26 +54,23 @@ module Yenilik
       Net::HTTPBadResponse, Net::ProtocolError
     ].freeze
 
-    HTTP_MESSAGES = {
+    COMMON_HTTP_MESSAGES = {
       400 => "Geçersiz istek (400)",
       401 => "Kimlik doğrulama başarısız: API anahtarı geçersiz veya eksik (401)",
-      402 => "Yetersiz OpenRouter kredisi (402)",
-      403 => "Bu işlem için yetki yok (403)",
+      403 => "Erişim reddedildi: anahtarın bu işlem için yetkisi yok (403)",
       404 => "Uç nokta veya model bulunamadı (404)",
       408 => "İstek zaman aşımına uğradı (408)",
       413 => "İstek çok büyük (413)",
-      429 => "Hız limiti aşıldı, biraz sonra tekrar dene (429)",
-      500 => "OpenRouter sunucu hatası (500)",
-      502 => "Sağlayıcı hata döndürdü (502)",
+      429 => "Hız/kota limiti aşıldı, biraz sonra tekrar dene (429)",
+      500 => "Sağlayıcı sunucu hatası (500)",
+      502 => "Ağ geçidi hatası (502)",
       503 => "Servis geçici olarak kullanılamıyor (503)",
-      524 => "Sağlayıcı zaman aşımı (524)",
-      529 => "Sağlayıcı aşırı yüklü (529)"
+      504 => "Sağlayıcı zaman aşımı (504)"
     }.freeze
 
     attr_reader :model
 
-    def initialize(api_key:, model: ENV.fetch("DECISION_MODEL", DEFAULT_MODEL),
-                   transport: HttpTransport.new,
+    def initialize(api_key:, model: self.class::DEFAULT_MODEL, transport: HttpTransport.new,
                    clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
       @api_key = api_key
       @model = model
@@ -81,39 +78,41 @@ module Yenilik
       @clock = clock
     end
 
+    def provider_name = self.class::PROVIDER_NAME
+    def short_name = self.class::SHORT_NAME
+
     # options: Catalog seçenek hash'leri dizisi (sıra korunur, other/none en sonda).
     # Her durumda bir Decision döner; istisna sızdırmaz, rastgele değer üretmez.
     def decide(state:, instructions:, options:)
       allowed = options.to_h { [_1.fetch(:key).to_s, _1.fetch(:key)] }
       started = @clock.call
-      response = @transport.post(ENDPOINT, headers, JSON.generate(request_body(state, instructions, options)))
+      response = @transport.post(self.class::ENDPOINT, headers,
+                                 JSON.generate(request_body(state, instructions, options)))
       latency_ms = elapsed_ms(started)
       return http_failure(response, latency_ms) unless response.code == 200
 
       parse(response.body, allowed, latency_ms)
     rescue *NETWORK_ERRORS => e
-      Decision.failure(:unreachable, "Model ulaşılamadı: #{network_message(e)}", latency_ms: started && elapsed_ms(started))
+      Decision.failure(:unreachable, "Model ulaşılamadı: #{network_message(e)}",
+                       latency_ms: started && elapsed_ms(started))
     end
 
-    def request_body(state, instructions, options)
-      {
-        "model" => @model,
-        "state" => state,
-        "questions" => {
-          QUESTION_KEY => {
-            "type" => "choice",
-            "instructions" => instructions,
-            "criteria" => options.to_h { [_1.fetch(:key).to_s, Catalog.criterion_text(_1)] }
-          }
-        }
-      }
+    def criteria(options)
+      options.to_h { [_1.fetch(:key).to_s, Catalog.criterion_text(_1)] }
     end
 
     private
 
-    def headers
-      { "Authorization" => "Bearer #{@api_key}", "Content-Type" => "application/json" }
-    end
+    def http_messages = COMMON_HTTP_MESSAGES
+
+    # Alt sınıf: 200 yanıtında girdi engellendiyse Türkçe sebep döndürür.
+    def blocked_reason(_data) = nil
+
+    # Alt sınıf: HTTP hata yanıtı aslında içerik engellemesiyse Türkçe sebep döndürür.
+    def blocked_http_reason(_code, _error) = nil
+
+    # Alt sınıf: yanıttaki model sürümü (yoksa istenen model).
+    def response_model(_data) = @model
 
     def elapsed_ms(started)
       ((@clock.call - started) * 1000.0).round(1)
@@ -121,11 +120,16 @@ module Yenilik
 
     def parse(body, allowed, latency_ms)
       data = JSON.parse(body)
+      reason = blocked_reason(data)
+      return Decision.failure(:refusal, reason, latency_ms: latency_ms) if reason
+
       answer = hash_at(hash_at(data, "answers"), QUESTION_KEY)
       return invalid("yanıtta 'answers.#{QUESTION_KEY}' nesnesi yok", latency_ms) unless answer
 
       type = answer.fetch("type", nil)
-      return Decision.failure(:refusal, "Model bu soruyu yanıtlamayı reddetti (refusal)", latency_ms: latency_ms) if type == "refusal"
+      if type == "refusal"
+        return Decision.failure(:refusal, "Model bu soruyu yanıtlamayı reddetti (refusal)", latency_ms: latency_ms)
+      end
       return invalid("beklenen 'choice' tipi yerine #{type.inspect} geldi", latency_ms) unless type == "choice"
 
       choice = allowed.fetch(answer.fetch("choice", nil).to_s, nil)
@@ -135,7 +139,7 @@ module Yenilik
       return invalid("'probabilities' eksik veya geçersiz", latency_ms) unless probabilities
 
       Decision.success(choice: choice, probabilities: probabilities, latency_ms: latency_ms,
-                       model: data.fetch("model", nil))
+                       model: response_model(data))
     rescue JSON::ParserError
       invalid("yanıt geçerli JSON değil", latency_ms)
     end
@@ -159,13 +163,17 @@ module Yenilik
     end
 
     def http_failure(response, latency_ms)
-      base = HTTP_MESSAGES.fetch(response.code) { "Beklenmeyen HTTP durumu (#{response.code})" }
-      detail = api_error_message(response.body)
+      error = api_error(response.body)
+      reason = blocked_http_reason(response.code, error)
+      return Decision.failure(:refusal, reason, latency_ms: latency_ms) if reason
+
+      base = http_messages.fetch(response.code) { "Beklenmeyen HTTP durumu (#{response.code})" }
+      detail = error&.fetch("message", nil)&.then { _1.to_s[0, 160] }
       Decision.failure(:unreachable, ["Model ulaşılamadı: #{base}", detail].compact.join(" - "), latency_ms: latency_ms)
     end
 
-    def api_error_message(body)
-      JSON.parse(body).then { |data| hash_at(data, "error")&.fetch("message", nil) }&.then { _1.to_s[0, 160] }
+    def api_error(body)
+      hash_at(JSON.parse(body), "error")
     rescue JSON::ParserError
       nil
     end

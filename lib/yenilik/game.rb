@@ -30,13 +30,15 @@ module Yenilik
       @client = client
       @min_confidence = min_confidence
       @llm_probe = llm_probe
-      @report_card = ReportCard.new(palette: ui.palette, min_confidence: min_confidence)
+      @system1_name = client.short_name
+      @report_card = ReportCard.new(palette: ui.palette, min_confidence: min_confidence, system1_name: @system1_name,
+                                    provider_label: client.provider_name, requested_model: client.model)
       @history = []
       @earned_badges = []
     end
 
     def play
-      @ui.banner
+      @ui.banner(@system1_name, @client.provider_name)
       loop do
         @history << play_round(@history.size + 1)
         break unless @ui.yes?("Yeni tur?")
@@ -85,7 +87,7 @@ module Yenilik
       @ui.list(options.map { [display_label(_1), _1.fetch(:definition)] })
       # Gerçek paralellik: seçenekler ekrana basıldığı anda Jev isteği arka planda başlar.
       worker = start_decision(state, INSTRUCTIONS.fetch(kind), options)
-      @ui.say(@ui.palette.paint("(Jev şu anda arka planda karar veriyor; cevabını karnede göreceksin.)", :gray))
+      @ui.say(@ui.palette.paint("(#{@system1_name} şu anda arka planda karar veriyor; cevabını karnede göreceksin.)", :gray))
       user_choice = options.fetch(@ui.choose(options.size)).fetch(:key)
       decision = worker.value
       announce_latency(decision)
@@ -110,7 +112,7 @@ module Yenilik
 
     def announce_latency(decision)
       if decision.ok?
-        @ui.say(@ui.palette.paint("⏱ Jev #{decision.latency_ms.round} ms'de karar verdi.", :cyan))
+        @ui.say(@ui.palette.paint("⏱ #{@system1_name} #{decision.latency_ms.round} ms'de karar verdi.", :cyan))
       else
         @ui.say(@ui.palette.paint("✖ #{decision.error_message} — bu adım için karar yok, puanlanmayacak.", :red))
       end

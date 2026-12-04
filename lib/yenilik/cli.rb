@@ -1,26 +1,30 @@
 # frozen_string_literal: true
 
 require_relative "game"
-require_relative "llm_probe"
+require_relative "providers"
 
 module Yenilik
-  # Komut satırı girişi. API anahtarı YALNIZCA ENV.fetch("OPENROUTER_API_KEY") ile okunur.
+  # Komut satırı girişi. Sağlayıcı DECISION_PROVIDER ile seçilir (varsayılan gemini);
+  # API anahtarı YALNIZCA sağlayıcının kendi ENV.fetch çağrısıyla okunur ve hiçbir yere yazılmaz.
   class CLI
     USAGE = <<~TEXT
       Kullanım: ruby yenilik.rb [--llm-olc] [--yardim]
-        --llm-olc   Aynı niyet için LLM_MODEL ile gerçek bir chat completions isteği atıp süresini ölçer
+        --llm-olc   Aynı niyet için gerçek bir generative LLM isteği atıp süresini ölçer
         --yardim    Bu yardımı gösterir
-      Ortam değişkenleri: OPENROUTER_API_KEY (zorunlu), DECISION_MODEL, MIN_CONFIDENCE, LLM_MODEL, NO_COLOR
+      Ortam değişkenleri:
+        DECISION_PROVIDER  gemini (varsayılan) | openrouter
+        GEMINI_API_KEY     gemini için zorunlu       OPENROUTER_API_KEY  openrouter için zorunlu
+        DECISION_MODEL     karar modeli (gemini: gemini-decision-1, openrouter: typesafe/jev-1.14)
+        LLM_MODEL          --llm-olc modeli (gemini varsayılanı: gemini-3.5-flash-lite; openrouter'da zorunlu)
+        MIN_CONFIDENCE     fail-closed eşiği (varsayılan 0.5)      NO_COLOR  renkleri kapatır
     TEXT
 
-    def self.start(argv, api_key: ENV.fetch("OPENROUTER_API_KEY", ""), env: ENV,
-                   input: $stdin, output: $stdout, error: $stderr)
-      new(argv, api_key:, env:, input:, output:, error:).run
+    def self.start(argv, env: ENV, input: $stdin, output: $stdout, error: $stderr)
+      new(argv, env:, input:, output:, error:).run
     end
 
-    def initialize(argv, api_key:, env:, input:, output:, error:)
+    def initialize(argv, env:, input:, output:, error:)
       @argv = argv
-      @api_key = api_key.to_s.strip
       @env = env
       @input = input
       @output = output
@@ -33,12 +37,17 @@ module Yenilik
       return fail_with("Bilinmeyen seçenek: #{unknown.join(' ')}\n#{USAGE}", 2) unless unknown.empty?
       return (@output.puts(USAGE) || 0) if (@argv & %w[--yardim -h --help]).any?
 
-      return missing_key if @api_key.empty?
+      provider = Providers.fetch(@env.fetch("DECISION_PROVIDER", Providers::DEFAULT)) do
+        return fail_with("HATA: Bilinmeyen DECISION_PROVIDER. Geçerli değerler: #{Providers.names.join(', ')}", 2)
+      end
+      client_class = provider.client_class
+      api_key = client_class.api_key(@env).to_s.strip
+      return missing_key(client_class) if api_key.empty?
 
       ui = UI.new(input: @input, output: @output)
-      llm_probe = build_llm_probe(@api_key, ui)
-      Game.new(ui: ui, client: DecisionClient.new(api_key: @api_key, model: @env.fetch("DECISION_MODEL", DecisionClient::DEFAULT_MODEL)),
-               min_confidence: Scoring.min_confidence(@env), llm_probe: llm_probe).play
+      client = client_class.new(api_key: api_key, model: @env.fetch("DECISION_MODEL", client_class::DEFAULT_MODEL))
+      Game.new(ui: ui, client: client, min_confidence: Scoring.min_confidence(@env),
+               llm_probe: build_llm_probe(provider, api_key, ui)).play
       0
     rescue UI::Quit
       @output.puts("\nGirdi sona erdi, çıkılıyor. Görüşmek üzere!")
@@ -50,24 +59,26 @@ module Yenilik
 
     private
 
-    def build_llm_probe(api_key, ui)
+    def build_llm_probe(provider, api_key, ui)
       return nil unless @argv.include?("--llm-olc")
 
-      model = @env.fetch("LLM_MODEL", "").strip
+      probe_class = provider.probe_class
+      model = @env.fetch("LLM_MODEL", probe_class::DEFAULT_MODEL).to_s.strip
       if model.empty?
-        ui.say(ui.palette.paint("--llm-olc için LLM_MODEL ortam değişkeni gerekli (örn. bir OpenRouter model kimliği). " \
+        ui.say(ui.palette.paint("--llm-olc için LLM_MODEL ortam değişkeni gerekli (OpenRouter model kimliği). " \
                                 "Ölçüm yapılmayacak; ders notu referansı kullanılacak.", :yellow))
         return nil
       end
-      LlmProbe.new(api_key: api_key, model: model)
+      probe_class.new(api_key: api_key, model: model)
     end
 
-    def missing_key
+    def missing_key(client_class)
       fail_with(<<~TEXT, 1)
-        HATA: OPENROUTER_API_KEY ortam değişkeni tanımlı değil.
-        Anahtarı https://openrouter.ai/keys adresinden al ve terminalde tanımla:
-          export OPENROUTER_API_KEY=...        (bash/zsh)
-          $env:OPENROUTER_API_KEY = "..."      (PowerShell)
+        HATA: #{client_class::KEY_ENV} ortam değişkeni tanımlı değil (sağlayıcı: #{client_class::PROVIDER_NAME}).
+        #{client_class::KEY_HELP}
+        Terminalde tanımla:
+          export #{client_class::KEY_ENV}=...        (bash/zsh)
+          $env:#{client_class::KEY_ENV} = "..."      (PowerShell)
         Anahtarı asla koda veya dosyaya yazma.
       TEXT
     end

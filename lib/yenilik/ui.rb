@@ -13,7 +13,7 @@ module Yenilik
     BANNER = <<~ART
       +====================================================+
       |   Y E N I L I K   A L G O R I T M A S I            |
-      |   TRIZ celiskileri  x  Jev (System 1) karar modeli |
+      |   TRIZ celiskileri  x  System 1 karar modeli       |
       +====================================================+
     ART
 
@@ -30,10 +30,10 @@ module Yenilik
       @output.flush
     end
 
-    def banner
+    def banner(system1_name, provider_name)
       say(@palette.paint(BANNER, :cyan, :bold))
       say("Yenilik Algoritması: TRIZ çelişkileriyle problem çözme oyunu.")
-      say("Her adımda sen seçerken Jev (System 1 karar modeli) aynı soruyu paralelde yanıtlar;")
+      say("Her adımda sen seçerken #{system1_name} (System 1 karar modeli, #{provider_name}) aynı soruyu paralelde yanıtlar;")
       say("karnede kararların karşılaştırılır ve modelin olasılıklarına göre puanlanırsın.")
       say
     end
