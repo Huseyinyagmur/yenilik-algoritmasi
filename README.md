@@ -74,7 +74,10 @@ Windows'ta Türkçe karakterler bozuk görünürse önce `chcp 65001` komutunu �
 - **OpenRouter Decisions API** (`POST https://openrouter.ai/api/alpha/decisions`) **alpha aşamasındadır ve şema değişebilir.** Dokümanın ifadesi: "Alpha: the shape may change".
   - İstek: `{model, state, questions}`.
   - Yanıtta tarihli bir model sürümü döner.
-- **Test edilen model sürümü:** _başarılı gerçek çalıştırma çıktısından eklenecek_
+- **Test edilen model sürümü (4 Aralık 2026):**
+  - Karar modeli: `gemini-decision-1` (Gemini Decisions API v1beta). Yanıtta sürüm alanı olmadığı için tarihli bir sürüm adı gösterilemiyor.
+  - `--llm-olc` modeli: `gemini-3.5-flash-lite`.
+  - OpenRouter/Jev yolu (`typesafe/jev-1.14`) yalnızca ağsız testlerle doğrulandı. Kredi olmadığı için bu yolla gerçek bir çağrı yapılamadı (401 örneğine bakın).
 
 ## 3. Fortune 500 + Jev kullanım senaryosu: Workday
 
@@ -150,9 +153,200 @@ Birden fazla tur oynanabilir. Karneden sonra "Yeni tur? (e/h)" sorusu gelir. Top
 
 ## 6. Örnek terminal çıktısı
 
-### Başarılı çalıştırma (Gemini Decision)
+Aşağıdaki çıktıların hepsi gerçek `gemini-decision-1` çağrılarıyla alınmıştır (4 Aralık 2026, Windows PowerShell, `NO_COLOR=1`, yani ANSI kodu yok). Kullanıcının yazdığı girdiler terminalde göründüğü gibi bırakıldı. Uzun bölümler `...` ile kısaltıldı; geri kalan satırlara dokunulmadı.
 
-_Gerçek API anahtarıyla yapılan başarılı bir çalıştırmanın çıktısı buraya eklenecek (ANSI kodları temizlenmiş olarak)._
+### Ana örnek: `--llm-olc` ile tam bir tur (gerçek LLM ölçümü dahil)
+
+Bu turda çelişki adımında (3a) model %78 "Sistem karmaşıklığı" dedi. Kullanıcı modelin yalnızca %3 olasılık verdiği "Teslim hızı"nı seçti ve 5 ceza puanı aldı. Ceza `1 + round((1 − 0,03) × 4) = 5` formülünden gelir. Diğer iki adımda modelle uyuştuğu için turu yine de kazandı (net 15) ve **Ters Köşe** rozetini aldı. Kutunun son iki satırı `gemini-3.5-flash-lite` ile yapılan gerçek ölçümü gösterir.
+
+```
+PS C:\RubyOdevYeni> ruby yenilik.rb --llm-olc
++====================================================+
+|   Y E N I L I K   A L G O R I T M A S I            |
+|   TRIZ celiskileri  x  System 1 karar modeli       |
++====================================================+
+Yenilik Algoritması: TRIZ çelişkileriyle problem çözme oyunu.
+Her adımda sen seçerken Gemini Decision (System 1 karar modeli, Google Gemini Decisions API) aynı soruyu paralelde yanıtlar;
+karnede kararların karşılaştırılır ve modelin olasılıklarına göre puanlanırsın.
+
+
+── TUR 1 ──
+
+── Adım 1 — Niyet ──
+   1) AI ile günde 10.000 satır kod -> code review darboğazı
+   2) Uygulamam çok yavaş
+   3) Monolitten mikroservise geçiş
+   4) Kendi niyetimi yazacağım
+Senaryo (1-4): 3
+Niyet: Tek parça (monolit) uygulamamızı mikroservislere bölmek istiyoruz. Her sürüm tüm sistemi riske atıyor ve ekipler birbirini bekliyor.
+
+── Adım 2 — İyileştirilecek problem ──
+   1) Code review darboğazı — Kod incelemesi üretim hızına yetişemiyor; değişiklikler inceleme kuyruğunda bekliyor.
+   2) Yavaş yanıt süresi — Uygulama, sayfa veya sorgular kullanıcı için kabul edilemez derecede yavaş.
+   3) Sıkı bağımlılık (monolit) — Bileşenler birbirine sıkı bağlı; bir değişiklik tüm sistemi etkiliyor, bağımsız sürüm yapılamıyor.
+   4) Sık üretim hatası — Canlı ortamda sık hata çıkıyor; kalite ve güven düşük.
+   5) Yük altında ölçeklenememe — Trafik veya veri arttığında sistem kapasitesi yetmiyor.
+   6) Diğer — Listedeki problemlerin hiçbiri niyete uymuyor; başka bir problem var.
+   7) Hiçbiri — Ortada yazılım mühendisliğiyle iyileştirilecek bir problem yok.
+(Gemini Decision şu anda arka planda karar veriyor; cevabını karnede göreceksin.)
+Seçimin (1-7): 3
+⏱ Gemini Decision 947 ms'de karar verdi.
+
+── Adım 3a — Bu problemi çözerken ne bozulur / negatif etkilenir? ──
+   1) Kod kalitesi / bakım kolaylığı — Çözüm kodun okunabilirliğini, tutarlılığını veya bakım kolaylığını düşürür.
+   2) Sistem karmaşıklığı — Çözüm yeni parçalar, katmanlar veya dağıtık yapı ekleyerek karmaşıklığı artırır.
+   3) Maliyet — Çözüm altyapı, lisans veya insan gücü maliyetini artırır.
+   4) Teslim hızı — Çözüm yeni özelliklerin teslim hızını yavaşlatır.
+   5) Güvenilirlik / tutarlılık — Çözüm veri tutarlılığını, doğruluğu veya sistemin kararlılığını riske atar.
+   6) Diğer — Bozulan şey listedeki parametrelerden biri değil.
+   7) Hiçbiri — Bu problemi çözmek kayda değer bir şeyi bozmaz; çelişki yok.
+(Gemini Decision şu anda arka planda karar veriyor; cevabını karnede göreceksin.)
+Seçimin (1-7): 4
+⏱ Gemini Decision 897 ms'de karar verdi.
+
+── Adım 3b — TRIZ çözümü (çelişki matrisinden) ──
+   1) Strangler Fig geçişi [TRIZ #24 Aracı] — Eski sistemin önüne bir aracı/cephe koyup parçaları kademeli taşımak.
+   2) Feature flag ile kademeli yayın [TRIZ #15 Dinamiklik] — Davranışı çalışma anında açıp kapatarak riski azaltmak.
+   3) Modülerleştirme [TRIZ #2 Ayırma] — Sorunlu parçayı net sınırlarla ayırmak.
+   4) Test otomasyonu [TRIZ #11 Önceden koruma] — Hataları canlıya çıkmadan yakalayan otomatik testler.
+   5) Mesaj kuyruğu / asenkron işleme [TRIZ #20 Faydalı eylemin sürekliliği] — İşleri kuyruğa alıp arka planda sürekli işlemek.
+   6) Diğer — Doğru çözüm bu listede değil.
+   7) Hiçbiri — Bu çelişki için önerilecek bir çözüm yok.
+(Gemini Decision şu anda arka planda karar veriyor; cevabını karnede göreceksin.)
+Seçimin (1-7): 1
+⏱ Gemini Decision 830 ms'de karar verdi.
+--llm-olc: aynı soru gerçek bir LLM'e soruluyor (yalnızca süre ölçümü)...
+
+=== KARNE ===
+Karar sağlayıcısı: Google Gemini Decisions API | istenen model: gemini-decision-1
++------+------------------+-----------------------+---------------------+-------------------+--------------+----------------------+
+| Adım | Senin seçimin    | Modelin 1. seçimi (%) | 2. güçlü (%)        | Seçimine olasılık | Puan/Ceza    | Gemini Decision (ms) |
++------+------------------+-----------------------+---------------------+-------------------+--------------+----------------------+
+| 2    | Sıkı bağımlılık… | Sıkı bağımlılık… %99  | Diğer %0            | %99               | 0 ceza +10XP | 947                  |
+| 3a   | Teslim hızı      | Sistem karmaşık… %78  | Güvenilirlik / … %8 | %3                | 5 ceza       | 897                  |
+| 3b   | Strangler Fig g… | Strangler Fig g… %52  | Modülerleştirme %33 | %52               | 0 ceza +10XP | 830                  |
++------+------------------+-----------------------+---------------------+-------------------+--------------+----------------------+
+Seçimine olasılık = senin seçimine modelin verdiği olasılık. Fail-closed ve karar yok adımları puanlanmaz.
+
+  Adım 2 (Problem): Model %99 Sıkı bağımlılık (monolit) dedi (2. güçlü: %0 Diğer). Sen Sıkı bağımlılık (monolit) dedin → 0 ceza puanı, +10 XP.
+  Adım 3a (Çelişki): Model %78 Sistem karmaşıklığı dedi (2. güçlü: %8 Güvenilirlik / tutarlılık). Sen Teslim hızı dedin → 5 ceza puanı.
+  Adım 3b (Çözüm): Model %52 Strangler Fig geçişi dedi (2. güçlü: %33 Modülerleştirme). Sen Strangler Fig geçişi dedin → 0 ceza puanı, +10 XP.
+  Not: Adım 3a'de model 'Sistem karmaşıklığı' seçti, sen 'Teslim hızı' seçtin; sonraki adımlar SENİN seçimin üzerinden soruldu.
+
+Gemini Decision süreleri (3 başarılı çağrı): ortalama 891 ms | min 830 ms | max 947 ms
+Yanıt veren model sürümü: gemini-decision-1
++------------------------------------------------------------------------------------------+
+| System 1 (Gemini Decision) vs System 2 (generative LLM)                                  |
+| Gemini Decision bu turda ortalama 891 ms.                                                |
+| Ders notu referansı: generative LLM 5–11 sn (REFERANS değer, bu çalıştırmada ölçülmedi). |
+| → Gemini Decision referans LLM'den ~6–12 kat hızlı.                                      |
+| GERÇEK ölçüm (--llm-olc): gemini-3.5-flash-lite 6910 ms                                  |
+| → Bu ölçüme göre Gemini Decision ~8 kat hızlı.                                           |
++------------------------------------------------------------------------------------------+
+
+Tur 1: +20 XP, 5 ceza, net 15 → TUR KAZANILDI
+🏅 Rozet: Ters Köşe (YENİ) — Modelin %10'un altında olasılık verdiği seçeneği seçip turu kazanmak
+Toplam XP: 20 → Seviye: Çaylak (sonraki: Kalfa, 10 XP kaldı)
+Yeni tur? (e/h): h
+
+── Tur geçmişi ──
+  Tur 1 | Tek parça (monolit) uygulamamızı mikroservislere … | +20 XP |  5 ceza | kazandı
+Toplam: 20 XP, 5 ceza, seviye Çaylak
+Rozetler: Ters Köşe
+Görüşmek üzere!
+```
+
+### Fail-closed örneği: yazılımla ilgisi olmayan bir niyet
+
+Model üç adımın üçünde de `none` ("Hiçbiri") seçti. Her adımda sarı uyarı çıktı ve hiçbir adım puanlanmadı (0 XP, 0 ceza).
+
+```
+PS C:\RubyOdevYeni> ruby yenilik.rb
+...
+Senaryo (1-4): 4
+Niyetini/problemini yaz: Bu akşam yemekte makarna mı yoksa pilav mı pişirsem?
+...
+Seçimin (1-7): 1
+⏱ Gemini Decision 673 ms'de karar verdi.
+⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — öneriyi körü körüne uygulama. [fail-closed: model 'Hiçbiri' seçti]
+...
+=== KARNE ===
+Karar sağlayıcısı: Google Gemini Decisions API | istenen model: gemini-decision-1
++------+------------------+-----------------------+--------------+-------------------+-------------+----------------------+
+| Adım | Senin seçimin    | Modelin 1. seçimi (%) | 2. güçlü (%) | Seçimine olasılık | Puan/Ceza   | Gemini Decision (ms) |
++------+------------------+-----------------------+--------------+-------------------+-------------+----------------------+
+| 2    | Code review dar… | Hiçbiri %99           | Diğer %1     | %0                | FAIL-CLOSED | 673                  |
+| 3a   | Kod kalitesi / … | Hiçbiri %67           | Diğer %28    | %1                | FAIL-CLOSED | 788                  |
+| 3b   | Otomatik ön inc… | Hiçbiri %44           | Diğer %20    | %17               | FAIL-CLOSED | 707                  |
++------+------------------+-----------------------+--------------+-------------------+-------------+----------------------+
+Seçimine olasılık = senin seçimine modelin verdiği olasılık. Fail-closed ve karar yok adımları puanlanmaz.
+
+  Adım 2 (Problem): Model %99 Hiçbiri dedi (2. güçlü: %1 Diğer). Sen Code review darboğazı dedin → FAIL-CLOSED: bu adım puanlanmadı (ceza yok).
+    ⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — öneriyi körü körüne uygulama. [fail-closed: model 'Hiçbiri' seçti]
+  Adım 3a (Çelişki): Model %67 Hiçbiri dedi (2. güçlü: %28 Diğer). Sen Kod kalitesi / bakım kolaylığı dedin → FAIL-CLOSED: bu adım puanlanmadı (ceza yok).
+    ⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — öneriyi körü körüne uygulama. [fail-closed: model 'Hiçbiri' seçti]
+  Adım 3b (Çözüm): Model %44 Hiçbiri dedi (2. güçlü: %20 Diğer). Sen Otomatik ön inceleme dedin → FAIL-CLOSED: bu adım puanlanmadı (ceza yok).
+    ⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — öneriyi körü körüne uygulama. [fail-closed: model 'Hiçbiri' seçti]
+  Not: Adım 2'de model 'Hiçbiri' seçti, sen 'Code review darboğazı' seçtin; sonraki adımlar SENİN seçimin üzerinden soruldu.
+  Not: Adım 3a'de model 'Hiçbiri' seçti, sen 'Kod kalitesi / bakım kolaylığı' seçtin; sonraki adımlar SENİN seçimin üzerinden soruldu.
+
+Gemini Decision süreleri (3 başarılı çağrı): ortalama 723 ms | min 673 ms | max 788 ms
+...
+Tur 1: +0 XP, 0 ceza, net 0 → Tur kazanılamadı
+```
+
+### Düşük güven ve çoklu tur örneği
+
+Birinci turda 3a ve 3b adımlarında en yüksek olasılık %50 eşiğinin altında kaldı (%43 ve %37). Bu iki adım fail-closed oldu. İkinci turda üç adımın üçünde de modelle uyuşulunca **Refleks Ustası** ve **Çelişki Avcısı** rozetleri kazanıldı ve seviye Kalfa'ya çıktı.
+
+```
+PS C:\RubyOdevYeni> ruby yenilik.rb
+...
+Senaryo (1-4): 2
+...
+Seçimin (1-7): 2
+⏱ Gemini Decision 780 ms'de karar verdi.
+⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — öneriyi körü körüne uygulama. [fail-closed: en yüksek olasılık %43 < eşik %50]
+...
+=== KARNE ===
+Karar sağlayıcısı: Google Gemini Decisions API | istenen model: gemini-decision-1
++------+------------------+-----------------------+----------------------+-------------------+--------------+----------------------+
+| Adım | Senin seçimin    | Modelin 1. seçimi (%) | 2. güçlü (%)         | Seçimine olasılık | Puan/Ceza    | Gemini Decision (ms) |
++------+------------------+-----------------------+----------------------+-------------------+--------------+----------------------+
+| 2    | Yavaş yanıt sür… | Yavaş yanıt sür… %75  | Yük altında ölç… %24 | %75               | 0 ceza +10XP | 772                  |
+| 3a   | Sistem karmaşık… | Sistem karmaşık… %43  | Maliyet %32          | %43               | FAIL-CLOSED  | 780                  |
+| 3b   | Önbellekleme     | Önbellekleme %37      | Parametre ayarı… %25 | %37               | FAIL-CLOSED  | 660                  |
++------+------------------+-----------------------+----------------------+-------------------+--------------+----------------------+
+...
+Tur 1: +10 XP, 0 ceza, net 10 → TUR KAZANILDI
+Toplam XP: 10 → Seviye: Çaylak (sonraki: Kalfa, 20 XP kaldı)
+Yeni tur? (e/h): e
+
+── TUR 2 ──
+...
+=== KARNE ===
+Karar sağlayıcısı: Google Gemini Decisions API | istenen model: gemini-decision-1
++------+------------------+-----------------------+----------------------+-------------------+--------------+----------------------+
+| Adım | Senin seçimin    | Modelin 1. seçimi (%) | 2. güçlü (%)         | Seçimine olasılık | Puan/Ceza    | Gemini Decision (ms) |
++------+------------------+-----------------------+----------------------+-------------------+--------------+----------------------+
+| 2    | Code review dar… | Code review dar… %100 | Diğer %0             | %100              | 0 ceza +10XP | 692                  |
+| 3a   | Kod kalitesi / … | Kod kalitesi / … %72  | Güvenilirlik / … %18 | %72               | 0 ceza +10XP | 668                  |
+| 3b   | Otomatik ön inc… | Otomatik ön inc… %56  | Küçük parti / k… %23 | %56               | 0 ceza +10XP | 622                  |
++------+------------------+-----------------------+----------------------+-------------------+--------------+----------------------+
+...
+Tur 2: +30 XP, 0 ceza, net 30 → TUR KAZANILDI
+🏅 Rozet: Refleks Ustası (YENİ) — Tüm adımlarda modelin 1. seçimiyle uyum
+🏅 Rozet: Çelişki Avcısı (YENİ) — Çelişki adımında modelin 1. seçimini yakalamak
+Toplam XP: 40 → Seviye: Kalfa (sonraki: Usta, 30 XP kaldı)
+Yeni tur? (e/h): h
+
+── Tur geçmişi ──
+  Tur 1 | Web uygulamamız çok yavaş: ana sayfa 6 saniyede a… | +10 XP |  0 ceza | kazandı
+  Tur 2 | Ekibimiz AI kodlama asistanlarıyla günde yaklaşık… | +30 XP |  0 ceza | kazandı
+Toplam: 40 XP, 0 ceza, seviye Kalfa
+Rozetler: Refleks Ustası, Çelişki Avcısı
+Görüşmek üzere!
+```
 
 ### "Model ulaşılamadı" örneği (gerçek çıktı)
 
@@ -194,6 +388,11 @@ Tur 1: +0 XP, 0 ceza, net 0 → Tur kazanılamadı
 - Süre adımdan hemen sonra ve karnede gösterilir. Karnenin altında ortalama, min ve max değerleri yer alır. Ortalamaya yalnızca başarılı çağrılar girer.
 - Karnenin başında hangi sağlayıcının ve hangi modelin istendiği yazar. Yanıt bir model sürümü döndürürse o da yazılır.
 - Karnenin altındaki "System 1 vs System 2" kutusu varsayılan olarak **ders notu referansını** kullanır: generative LLM için 5–11 sn. Bu bir **referans** değerdir, o çalıştırmada ölçülmemiştir.
+- **Ölçülen süreler hakkında not.** Bu çalıştırmalarda Gemini Decision çağrıları 622–947 ms sürdü. Google'ın duyurusunda verilen değer "150-250 ms end-to-end latency" (16K token'a kadar bağlamda, medyan model hesaplaması 50-100 ms) ([Google blog](https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/)). Bu projedeki ölçüm, isteğin gönderilmesinden yanıtın alınmasına kadar geçen istemci tarafı süredir. Bu sürenin içinde iki şey daha var:
+  - Türkiye'den Google sunucularına giden ağ gecikmesi.
+  - TLS bağlantısının her seferinde yeniden kurulması (`HttpTransport` her istek için yeni bir bağlantı açar).
+
+  Bu yüzden ölçülen değerler Google'ın açıkladığı değerden yüksektir. Karşılaştırmadaki LLM ölçümü de (`gemini-3.5-flash-lite`, 6910 ms) aynı koşullarda alındığı için iki ölçüm birbiriyle adil biçimde karşılaştırılabilir.
 - `--llm-olc` bayrağıyla aynı soru gerçek bir LLM'e sorulur ve karşılaştırma bu gerçek ölçümle yapılır. LLM'in yanıt metni oyunda kullanılmaz.
   - Gemini'de istek, aynı `GEMINI_API_KEY` ile `POST /v1beta/models/{LLM_MODEL}:generateContent` adresine gider. Varsayılan model, ücretsiz katmanda bulunan kararlı `gemini-3.5-flash-lite`'tır.
   - OpenRouter'da istek chat completions'a gider ve `LLM_MODEL` zorunludur.
