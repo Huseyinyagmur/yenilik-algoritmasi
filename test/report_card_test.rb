@@ -85,6 +85,19 @@ class ReportCardTest < Minitest::Test
     assert_includes output, "Jev ~22 kat hızlı"
   end
 
+  def test_reference_line_wording_depends_on_real_llm_measurement
+    ok_llm = Yenilik::LlmProbe::Result.new(model: "kucuk/llm", latency_ms: 4000.0, error_message: nil)
+    with_llm = card.render([example_record], llm_result: ok_llm)
+    refute_includes with_llm, "bu çalıştırmada ölçülmedi"
+    assert_includes with_llm, "Ders notu referansı: generative LLM 5–11 sn (REFERANS değer, ders notundan)."
+    assert_includes with_llm, "GERÇEK ölçüm (--llm-olc): kucuk/llm 4000 ms"
+
+    assert_includes card.render([example_record]), "(REFERANS değer, bu çalıştırmada ölçülmedi)."
+
+    failed_llm = Yenilik::LlmProbe::Result.new(model: "kucuk/llm", latency_ms: nil, error_message: "LLM ölçümü başarısız (HTTP 429)")
+    assert_includes card.render([example_record], llm_result: failed_llm), "(REFERANS değer, bu çalıştırmada ölçülmedi)."
+  end
+
   def test_llm_result_is_shown_even_when_jev_failed
     failed = record(:caching, Yenilik::Decision.failure(:unreachable, "Model ulaşılamadı: (401)", latency_ms: 400.0))
     ok = Yenilik::LlmProbe::Result.new(model: "kucuk/llm", latency_ms: 4000.0, error_message: nil)

@@ -256,6 +256,8 @@ Rozetler: Ters Köşe
 Görüşmek üzere!
 ```
 
+> **Not:** Bu çıktı, karnedeki referans satırının ifadesi düzeltilmeden önce alındı. O sürümde `--llm-olc` ile gerçek ölçüm yapılmış olsa da referans satırı "(REFERANS değer, bu çalıştırmada ölçülmedi)" diyordu. Güncel sürümde gerçek LLM ölçümü başarılıysa satır "(REFERANS değer, ders notundan)" olarak yazılır. Ölçüm yapılmadığında ya da başarısız olduğunda eski ifade korunur. Yukarıdaki gerçek çıktıya dokunulmadı.
+
 ### Fail-closed örneği: yazılımla ilgisi olmayan bir niyet
 
 Model üç adımın üçünde de `none` ("Hiçbiri") seçti. Her adımda sarı uyarı çıktı ve hiçbir adım puanlanmadı (0 XP, 0 ceza).
@@ -387,7 +389,7 @@ Tur 1: +0 XP, 0 ceza, net 0 → Tur kazanılamadı
 - Her karar çağrısının süresi `Process.clock_gettime(Process::CLOCK_MONOTONIC)` ile ms cinsinden ölçülür.
 - Süre adımdan hemen sonra ve karnede gösterilir. Karnenin altında ortalama, min ve max değerleri yer alır. Ortalamaya yalnızca başarılı çağrılar girer.
 - Karnenin başında hangi sağlayıcının ve hangi modelin istendiği yazar. Yanıt bir model sürümü döndürürse o da yazılır.
-- Karnenin altındaki "System 1 vs System 2" kutusu varsayılan olarak **ders notu referansını** kullanır: generative LLM için 5–11 sn. Bu bir **referans** değerdir, o çalıştırmada ölçülmemiştir.
+- Karnenin altındaki "System 1 vs System 2" kutusu her zaman **ders notu referansını** gösterir: generative LLM için 5–11 sn. Bu bir **referans** değerdir. Gerçek LLM ölçümü yoksa ya da başarısız olduysa satırda "bu çalıştırmada ölçülmedi" yazar. `--llm-olc` ile gerçek ölçüm başarılı olduysa satırda "ders notundan" yazar ve gerçek ölçüm ayrı bir satırda gösterilir.
 - **Ölçülen süreler hakkında not.** Bu çalıştırmalarda Gemini Decision çağrıları 622–947 ms sürdü. Google'ın duyurusunda verilen değer "150-250 ms end-to-end latency" (16K token'a kadar bağlamda, medyan model hesaplaması 50-100 ms) ([Google blog](https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/)). Bu projedeki ölçüm, isteğin gönderilmesinden yanıtın alınmasına kadar geçen istemci tarafı süredir. Bu sürenin içinde iki şey daha var:
   - Türkiye'den Google sunucularına giden ağ gecikmesi.
   - TLS bağlantısının her seferinde yeniden kurulması (`HttpTransport` her istek için yeni bir bağlantı açar).

@@ -136,8 +136,10 @@ module Yenilik
       else
         avg = values.sum / values.size
         content << "#{@system1_name} bu turda ortalama #{fmt_ms(avg)} ms."
+        # Gerçek LLM ölçümü başarılıysa "ölçülmedi" demek yanıltıcı olur; referansın kaynağı belirtilir.
+        source = llm_result&.ok? ? "ders notundan" : "bu çalıştırmada ölçülmedi"
         content << "Ders notu referansı: generative LLM #{LLM_REFERENCE_MS.min / 1000}–#{LLM_REFERENCE_MS.max / 1000} sn " \
-                   "(REFERANS değer, bu çalıştırmada ölçülmedi)."
+                   "(REFERANS değer, #{source})."
         content << "→ #{@system1_name} referans LLM'den ~#{ratio(LLM_REFERENCE_MS.min, avg)}–#{ratio(LLM_REFERENCE_MS.max, avg)} kat hızlı."
         content.concat(llm_lines(llm_result, avg)) if llm_result
       end
