@@ -1,12 +1,16 @@
-# Yenilik Algoritması: TRIZ x Jev
+# Yenilik Algoritması: TRIZ x System 1 karar modeli
 
-Terminalde oynanan bir problem çözme oyunu. Bir niyet yazarsın. Ardından üç şey seçersin: iyileştirmek istediğin problemi, bu problemi çözerken neyin bozulacağını (TRIZ çelişkisi) ve çelişki matrisinden gelen çözümü. Her adımda aynı soruyu Jev adlı karar modeli de paralel olarak yanıtlar. Oyunun sonundaki karnede iki seçim yan yana durur ve puanın, modelin senin seçimine verdiği olasılığa göre hesaplanır.
+Terminalde oynanan bir problem çözme oyunu. Bir niyet yazarsın. Ardından üç şey seçersin: iyileştirmek istediğin problemi, bu problemi çözerken neyin bozulacağını (TRIZ çelişkisi) ve çelişki matrisinden gelen çözümü. Her adımda aynı soruyu bir **System 1 karar modeli** de paralel olarak yanıtlar. Varsayılan model Google **Gemini Decision 1**'dir; alternatif olarak OpenRouter üzerinden **TypeSafe Jev** kullanılabilir. Oyunun sonundaki karnede iki seçim yan yana durur ve puanın, modelin senin seçimine verdiği olasılığa göre hesaplanır.
 
 ## 1. Kavramlar
 
 **System 1 ve System 2.** Kahneman'ın ayrımı burada şöyle karşılık bulur:
 - **System 2:** Klasik generative LLM. Serbest metin üretir; esnektir ama yavaştır (ders notu referansı 5–11 sn).
-- **System 1:** Jev gibi bir karar modeli. Metin üretmez. Sabit bir seçenek kümesinden birini seçer ve her seçeneğe bir olasılık döndürür. OpenRouter dokümanı bu modelleri "System One" olarak sınıflandırır.
+- **System 1:** Karar modeli. Metin üretmez. Sabit bir seçenek kümesinden birini seçer ve her seçeneğe kalibre bir olasılık döndürür. Bu projede iki karar modeli desteklenir:
+  - **Gemini Decision 1** (`gemini-decision-1`): Google dokümanına göre soruları "tek bir prefill geçişinde" değerlendirir, "sıfır çıkış token'ı" üretir ve her seçenek için olasılıkla birlikte bir `confidence` değeri döndürür.
+  - **TypeSafe Jev** (`typesafe/jev-1.14`): OpenRouter Decisions API üzerinden çalışır. Aynı tipte soru alır, aynı şekilde seçim ve olasılık dağılımı döndürür.
+
+Karar modeli, sınırlı bir seçenek kümesinden seçim yapılan işler için LLM'den daha uygundur: daha hızlıdır, çıktısı her zaman geçerli bir seçenektir ve olasılık değeri sayesinde emin olmadığı durum ölçülebilir. Bu projedeki fail-closed davranışı tam olarak bu olasılığa dayanır.
 
 **TRIZ çelişkisi.** Bir parametreyi iyileştirdiğinde başka bir parametre kötüleşir. Örnek: performansı önbellekle artırırsan karmaşıklık artar. TRIZ, bu tür çelişkiler için 40 buluş ilkesi önerir. Projedeki `contradiction_matrix.rb` dosyası bu matrisin yazılım mühendisliğine uyarlanmış küçük bir sürümüdür. Örnek ilkeler: #1 Bölme, #10 Ön eylem, #15 Dinamiklik, #24 Aracı, #35 Parametre değişimi.
 
@@ -16,35 +20,55 @@ Gereksinimler:
 - **Ruby 3.4.** `.ruby-version` dosyasındaki sürüm 3.4.11'dir.
 - **Gem bağımlılığı yok.** Proje yalnızca standart kütüphaneyi kullanır: `net/http`, `json`, `minitest`, `rake`.
 
-**OpenRouter anahtarı:**
-1. https://openrouter.ai adresinde hesap aç.
-2. https://openrouter.ai/keys sayfasında bir anahtar oluştur ve hesabına kredi yükle.
-3. Anahtarı yalnızca terminal oturumunda tanımla:
+### Birincil yol: Google Gemini Decision (ücretsiz katman)
+1. https://aistudio.google.com/apikey adresinde Google hesabınla giriş yap ve bir API anahtarı oluştur. Ücretsiz katman için faturalandırma (billing) kurman gerekmez; Google dokümanına göre billing yalnızca ücretli katmana geçmek içindir. AI Studio dışında oluşturulmuş ya da içe aktarılmış projelerde ücretsiz katman için proje doğrulaması istenebilir.
+2. Anahtarı yalnızca terminal oturumunda tanımla ve programı çalıştır:
 
 ```bash
-export OPENROUTER_API_KEY=...            # bash / zsh
-$env:OPENROUTER_API_KEY = "..."          # PowerShell
+export GEMINI_API_KEY=...                # bash / zsh
+$env:GEMINI_API_KEY = "..."              # PowerShell
 ruby yenilik.rb
-ruby yenilik.rb --llm-olc                # gerçek LLM süre ölçümüyle (LLM_MODEL gerekir)
+ruby yenilik.rb --llm-olc                # + gerçek LLM süre ölçümü (varsayılan: gemini-3.5-flash-lite)
 ```
 
-> **Anahtar bu repoda yoktur ve hiçbir zaman olmamalıdır.** Program anahtarı yalnızca `ENV.fetch("OPENROUTER_API_KEY")` ile okur. Anahtar tanımlı değilse Türkçe bir hata mesajıyla çıkar. `.gitignore` dosyası `.env`, `.env.*` ve `*.key` dosyalarını dışarıda tutar.
+> **Ücretsiz katman ve veri kullanımı:** Google'ın Gemini API koşullarına göre ücretsiz (unpaid) kullanımda gönderdiğin içerik ve yanıtlar Google ürünlerini geliştirmek için kullanılabilir. İnsan değerlendiriciler bu içerikleri okuyabilir. Bu yüzden oyuna **hassas, gizli veya kişisel bilgi yazma.** Kaynak: [Gemini API Additional Terms, "Unpaid Services"](https://aistudio.google.com/docs/terms.md) ve [fiyatlandırma sayfasındaki](https://aistudio.google.com/docs/pricing.md) Gemini Decision 1 tablosunda "Used to improve our products: Yes (Free Tier)" satırı (erişim: 4 Aralık 2026).
+
+### Alternatif yol: OpenRouter + TypeSafe Jev (kredi gerekir)
+1. https://openrouter.ai/keys adresinde bir anahtar oluştur ve hesabına kredi yükle.
+2. Sağlayıcıyı seç ve anahtarı tanımla:
+
+```bash
+export DECISION_PROVIDER=openrouter
+export OPENROUTER_API_KEY=...
+export LLM_MODEL=<openrouter-model-kimliği>   # yalnızca --llm-olc için
+ruby yenilik.rb
+```
+
+> **Anahtarlar bu repoda yoktur ve hiçbir zaman olmamalıdır.** Her sağlayıcı kendi anahtarını yalnızca kendi `ENV.fetch` çağrısıyla okur: `ENV.fetch("GEMINI_API_KEY")` ve `ENV.fetch("OPENROUTER_API_KEY")`. Anahtar tanımlı değilse program Türkçe bir hata mesajıyla çıkar. `.gitignore` dosyası `.env`, `.env.*` ve `*.key` dosyalarını dışarıda tutar.
 
 | Ortam değişkeni | Varsayılan | Görevi |
 |---|---|---|
-| `OPENROUTER_API_KEY` | yok (zorunlu) | OpenRouter anahtarı |
-| `DECISION_MODEL` | `typesafe/jev-1.14` | Karar modeli |
+| `DECISION_PROVIDER` | `gemini` | `gemini` ya da `openrouter` |
+| `GEMINI_API_KEY` | yok | Gemini anahtarı (gemini için zorunlu) |
+| `OPENROUTER_API_KEY` | yok | OpenRouter anahtarı (openrouter için zorunlu) |
+| `DECISION_MODEL` | `gemini-decision-1` / `typesafe/jev-1.14` | Karar modeli |
 | `MIN_CONFIDENCE` | `0.5` | Fail-closed güven eşiği |
-| `LLM_MODEL` | yok | `--llm-olc` ile ölçülecek LLM (OpenRouter model kimliği) |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` (gemini) / yok (openrouter) | `--llm-olc` ile ölçülecek LLM |
 | `NO_COLOR` | yok | Tanımlıysa ANSI renkleri kapanır. Çıktı TTY değilse renkler zaten kapalıdır. |
 
 Windows'ta Türkçe karakterler bozuk görünürse önce `chcp 65001` komutunu çalıştır.
 
-**API notu:** OpenRouter Decisions API (`POST https://openrouter.ai/api/alpha/decisions`) **alpha aşamasındadır ve şema değişebilir.** Dokümanın ifadesi: "Alpha: the shape may change". İstemci, resmi dokümandaki şemaya göre yazıldı. Şemanın özeti:
-- İstekte `model`, `state` ve `questions` alanları bulunur. Her soru `{type: "choice", instructions, criteria}` biçimindedir.
-- Yanıtta `answers.<anahtar>.choice` ve `answers.<anahtar>.probabilities` alanları okunur.
-
-Test edilen model sürümü: _gerçek çalıştırma çıktısından eklenecek_
+### API notları
+- **Gemini Decisions API** **Beta** aşamasındadır (`POST https://generativelanguage.googleapis.com/v1beta/decisions`, başlık `x-goog-api-key`).
+  - İstek: `{model, input, questions: {adim: {type: "choice", instructions, criteria}}}`.
+  - Yanıt: `answers.adim.choice`, `answers.adim.probabilities` ve `answers.adim.confidence`.
+  - Yanıtta model sürümü alanı yoktur. Bu yüzden karnede istenen model kimliği gösterilir.
+  - API seçenekleri değerlendirmeden önce alfabetik sıraya dizer, yani bizim gönderdiğimiz sıra Gemini için önemsizdir.
+  - Güvenlik filtresi girdiyi engellerse HTTP 400 ve `error.code = safety|prohibited_content|...` döner. Program bunu "karar yok" olarak işaretler.
+- **OpenRouter Decisions API** (`POST https://openrouter.ai/api/alpha/decisions`) **alpha aşamasındadır ve şema değişebilir.** Dokümanın ifadesi: "Alpha: the shape may change".
+  - İstek: `{model, state, questions}`.
+  - Yanıtta tarihli bir model sürümü döner.
+- **Test edilen model sürümü:** _başarılı gerçek çalıştırma çıktısından eklenecek_
 
 ## 3. Fortune 500 + Jev kullanım senaryosu: Workday
 
@@ -115,20 +139,58 @@ Birden fazla tur oynanabilir. Karneden sonra "Yeni tur? (e/h)" sorusu gelir. Top
 ## 5. Fail-closed davranışı
 
 - **Model belirsizse:** Model `other` ya da `none` seçerse, veya en yüksek olasılık `MIN_CONFIDENCE` eşiğinin (varsayılan 0,5) altında kalırsa iki şey olur. Hem o adımda hem karnede sarı bir uyarı görünür: **"⚠ Karar modeli bu seçeneklerde doğru cevap olmadığını düşünüyor / emin değil — öneriyi körü körüne uygulama."** Adım `FAIL-CLOSED` olarak işaretlenir ve puanlanmaz; ceza da verilmez.
-- **Model ulaşılamazsa:** Ağ hatası, zaman aşımı, HTTP hatası (401/429/5xx...), bozuk JSON, eksik alan ya da model reddi (`refusal`) durumunda program çökmez. Adım "model ulaşılamadı — karar yok" olarak işaretlenir ve puanlanmaz.
+- **Karar alınamazsa:** Ağ hatası, zaman aşımı, HTTP hatası (400/401/403/429/5xx...), bozuk JSON, eksik alan (örneğin `probabilities` yoksa), model reddi (`refusal`) veya Gemini güvenlik filtresi engellemesi durumunda program çökmez. Adım durumuna göre "model ulaşılamadı — karar yok", "model yanıtı geçersiz — karar yok" ya da "model reddetti / girdi engellendi — karar yok" olarak işaretlenir ve puanlanmaz.
 - **Rastgele yerine koyma yok.** Kodda `rand`, `shuffle`, `sample` ya da `Random` yoktur. Model kararı yoksa onun yerine rastgele bir seçim konmaz. Serbest metin üreten bir chatbot da kullanılmaz; kararlar her zaman gerçek API'den gelir.
 
 ## 6. Örnek terminal çıktısı
 
-_Gerçek API anahtarıyla yapılan bir çalıştırmanın çıktısı buraya eklenecek (ANSI kodları temizlenmiş olarak)._
+### Başarılı çalıştırma (Gemini Decision)
+
+_Gerçek API anahtarıyla yapılan başarılı bir çalıştırmanın çıktısı buraya eklenecek (ANSI kodları temizlenmiş olarak)._
+
+### "Model ulaşılamadı" örneği (gerçek çıktı)
+
+Bu çıktı, sağlayıcı soyutlaması eklenmeden önceki OpenRouter/Jev sürümüyle ve geçersiz bir anahtarla alınmış gerçek bir çalıştırmadan kısaltılmıştır. OpenRouter her istekte HTTP 401 döndürdü. Program çökmedi, rastgele seçim yapmadı ve hiçbir adımı puanlamadı. Ölçülen süreler, karar alınamayan çağrıların gidiş-dönüş süreleridir; bu yüzden ortalamaya dahil edilmedi.
+
+```
+── Adım 2 — İyileştirilecek problem ──
+   ...
+(Jev şu anda arka planda karar veriyor; cevabını karnede göreceksin.)
+Seçimin (1-7): 2
+✖ Model ulaşılamadı: Kimlik doğrulama başarısız: API anahtarı geçersiz veya eksik (401) - User not found. — bu adım için karar yok, puanlanmayacak.
+   ...
+=== KARNE ===
++------+------------------+-----------------------+--------------+-------------------+-------------+----------+
+| Adım | Senin seçimin    | Modelin 1. seçimi (%) | 2. güçlü (%) | Seçimine olasılık | Puan/Ceza   | Jev (ms) |
++------+------------------+-----------------------+--------------+-------------------+-------------+----------+
+| 2    | Yavaş yanıt sür… | KARAR YOK             | —            | —                 | puanlanmadı | 411      |
+| 3a   | Sistem karmaşık… | KARAR YOK             | —            | —                 | puanlanmadı | 398      |
+| 3b   | Önbellekleme     | KARAR YOK             | —            | —                 | puanlanmadı | 391      |
++------+------------------+-----------------------+--------------+-------------------+-------------+----------+
+Seçimine olasılık = senin seçimine modelin verdiği olasılık. Fail-closed ve karar yok adımları puanlanmaz.
+
+  Adım 2 (Problem): Model ulaşılamadı — karar yok (Model ulaşılamadı: Kimlik doğrulama başarısız: API anahtarı geçersiz veya eksik (401) - User not found.). Sen Yavaş yanıt süresi dedin → puanlanmadı.
+    ✖ Model ulaşılamadı — karar yok. Rastgele seçim yapılmadı; adım puanlanmadı.
+   ...
+Jev süreleri: başarılı çağrı yok, ölçüm yapılamadı.
++---------------------------------------------+
+| System 1 (Jev) vs System 2 (generative LLM) |
+| Jev ölçümü yok; karşılaştırma yapılamadı.   |
++---------------------------------------------+
+
+Tur 1: +0 XP, 0 ceza, net 0 → Tur kazanılamadı
+```
 
 ## 7. Hız ölçümü ve testler
 
 **Hız ölçümü.**
-- Her Jev çağrısının süresi `Process.clock_gettime(Process::CLOCK_MONOTONIC)` ile ms cinsinden ölçülür.
-- Süre adımdan hemen sonra ve karnede gösterilir. Karnenin altında ortalama, min ve max değerleri yer alır.
+- Her karar çağrısının süresi `Process.clock_gettime(Process::CLOCK_MONOTONIC)` ile ms cinsinden ölçülür.
+- Süre adımdan hemen sonra ve karnede gösterilir. Karnenin altında ortalama, min ve max değerleri yer alır. Ortalamaya yalnızca başarılı çağrılar girer.
+- Karnenin başında hangi sağlayıcının ve hangi modelin istendiği yazar. Yanıt bir model sürümü döndürürse o da yazılır.
 - Karnenin altındaki "System 1 vs System 2" kutusu varsayılan olarak **ders notu referansını** kullanır: generative LLM için 5–11 sn. Bu bir **referans** değerdir, o çalıştırmada ölçülmemiştir.
-- `--llm-olc` bayrağıyla aynı soru `LLM_MODEL` ile OpenRouter chat completions üzerinden gerçekten sorulur ve karşılaştırma bu gerçek ölçümle yapılır. LLM'in yanıt metni oyunda kullanılmaz.
+- `--llm-olc` bayrağıyla aynı soru gerçek bir LLM'e sorulur ve karşılaştırma bu gerçek ölçümle yapılır. LLM'in yanıt metni oyunda kullanılmaz.
+  - Gemini'de istek, aynı `GEMINI_API_KEY` ile `POST /v1beta/models/{LLM_MODEL}:generateContent` adresine gider. Varsayılan model, ücretsiz katmanda bulunan kararlı `gemini-3.5-flash-lite`'tır.
+  - OpenRouter'da istek chat completions'a gider ve `LLM_MODEL` zorunludur.
 
 **Testler.**
 ```bash
@@ -138,13 +200,13 @@ ruby -Itest -Ilib -e 'Dir["test/**/*_test.rb"].each { require_relative _1 }'
 Testler ağsızdır:
 - HTTP katmanı sahte bir taşıyıcıyla değiştirilir.
 - Gerçek bir istek denenirse `NetworkDisabledError` fırlatılır ve test kırılır.
-- Ortamdaki gerçek anahtar testlerde kullanılmaz.
+- Ortamdaki gerçek anahtarlar testlerde kullanılmaz.
 
 Kapsanan konular:
 - Puanlama ve rozetler.
 - Matrisin bütünlüğü.
-- Dokümandaki şemaya uygun ayrıştırma.
-- 401/429/500, zaman aşımı, bozuk JSON ve eksik alanlar.
+- İki sağlayıcı için de dokümandaki şemaya uygun ayrıştırma.
+- 400/401/403/429/500, zaman aşımı, bozuk JSON, eksik alanlar, refusal ve Gemini güvenlik engellemesi.
 - Karne formatı ve `NO_COLOR`.
 - Uçtan uca oyun akışı: paralel thread, fail-closed, çoklu tur.
-- CLI: anahtar yokken çıkış, Ctrl+C.
+- CLI: sağlayıcı seçimi, anahtar yokken çıkış, Ctrl+C.
