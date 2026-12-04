@@ -7,7 +7,7 @@ class DecisionClientTest < Minitest::Test
 
   def client(*responses, clock: TestSupport.clock(10.0, 10.183))
     @transport = TestSupport::FakeTransport.new(*responses)
-    Yenilik::DecisionClient.new(api_key: "test-anahtar", model: "typesafe/jev-1.14",
+    Yenilik::OpenRouterDecisionClient.new(api_key: "test-anahtar", model: "typesafe/jev-1.14",
                                 transport: @transport, clock: clock)
   end
 
@@ -58,11 +58,11 @@ class DecisionClientTest < Minitest::Test
   end
 
   def test_default_model_and_env_override
-    assert_equal "typesafe/jev-1.14", Yenilik::DecisionClient::DEFAULT_MODEL
-    ENV["DECISION_MODEL"] = "typesafe/jev-1.13"
-    assert_equal "typesafe/jev-1.13", Yenilik::DecisionClient.new(api_key: "x", transport: Object.new).model
-  ensure
-    ENV.delete("DECISION_MODEL")
+    assert_equal "typesafe/jev-1.14", Yenilik::OpenRouterDecisionClient::DEFAULT_MODEL
+    assert_equal "typesafe/jev-1.14", Yenilik::OpenRouterDecisionClient.new(api_key: "x", transport: Object.new).model
+    assert_equal "OPENROUTER_API_KEY", Yenilik::OpenRouterDecisionClient::KEY_ENV
+    assert_equal "anahtar", Yenilik::OpenRouterDecisionClient.api_key({ "OPENROUTER_API_KEY" => "anahtar" })
+    assert_equal "", Yenilik::OpenRouterDecisionClient.api_key({})
   end
 
   def assert_safe_failure(decision, status, pattern)
@@ -77,7 +77,7 @@ class DecisionClientTest < Minitest::Test
 
   def test_http_error_codes_become_unreachable_without_raising
     {
-      401 => /API anahtarı geçersiz/, 429 => /Hız limiti/, 500 => /sunucu hatası/, 418 => /Beklenmeyen HTTP durumu \(418\)/
+      401 => /API anahtarı geçersiz/, 429 => /kota limiti/, 500 => /sunucu hatası/, 418 => /Beklenmeyen HTTP durumu \(418\)/
     }.each do |code, pattern|
       body = JSON.generate({ "error" => { "code" => code, "message" => "upstream says no" } })
       decision = decide(client(TestSupport::Response.new(code: code, body: body)))
@@ -130,21 +130,21 @@ class DecisionClientTest < Minitest::Test
   def test_real_transport_is_blocked_in_tests
     transport = Yenilik::HttpTransport.new
     assert_raises(Yenilik::HttpTransport::NetworkDisabledError) do
-      transport.post(Yenilik::DecisionClient::ENDPOINT, {}, "{}")
+      transport.post(Yenilik::OpenRouterDecisionClient::ENDPOINT, {}, "{}")
     end
   end
 
   def test_llm_probe_measures_latency_only
     body = JSON.generate({ "choices" => [{ "message" => { "content" => "slow_performance" } }] })
     transport = TestSupport::FakeTransport.new(TestSupport::Response.new(code: 200, body: body))
-    probe = Yenilik::LlmProbe.new(api_key: "k", model: "kucuk/llm", transport: transport,
+    probe = Yenilik::OpenRouterLlmProbe.new(api_key: "k", model: "kucuk/llm", transport: transport,
                                   clock: TestSupport.clock(1.0, 4.5))
     result = probe.measure(state: "s", instructions: "i", options: Yenilik::Catalog::PROBLEMS)
     assert_predicate result, :ok?
     assert_in_delta 3500.0, result.latency_ms
     assert_equal "https://openrouter.ai/api/v1/chat/completions", transport.calls.fetch(0).fetch(:uri).to_s
 
-    failing = Yenilik::LlmProbe.new(api_key: "k", model: "m", transport: TestSupport::FakeTransport.new(Net::ReadTimeout.new))
+    failing = Yenilik::OpenRouterLlmProbe.new(api_key: "k", model: "m", transport: TestSupport::FakeTransport.new(Net::ReadTimeout.new))
     refute_predicate failing.measure(state: "s", instructions: "i", options: []), :ok?
   end
 end

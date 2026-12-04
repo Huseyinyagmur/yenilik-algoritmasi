@@ -30,7 +30,9 @@ class GameTest < Minitest::Test
     assert_includes out, "Refleks Ustası"
     assert_includes out, "+30 XP"
     assert_includes out, "Seviye: Kalfa"
-    assert_includes out, "ortalama 140 ms"
+    assert_includes out, "Test Decision süreleri (3 başarılı çağrı): ortalama 140 ms"
+    assert_includes out, "Karar sağlayıcısı: Sahte Sağlayıcı | istenen model: test-model-1"
+    assert_includes out, "Test Decision (ms)"
     refute_includes out, "\e["
   end
 
@@ -64,18 +66,36 @@ class GameTest < Minitest::Test
 end
 
 class CliTest < Minitest::Test
-  def run_cli(argv, api_key: "", input: "")
+  def run_cli(argv, env: {}, input: "")
     out = StringIO.new
     err = StringIO.new
-    code = Yenilik::CLI.start(argv, api_key: api_key, env: {}, input: StringIO.new(input), output: out, error: err)
+    code = Yenilik::CLI.start(argv, env: env, input: StringIO.new(input), output: out, error: err)
     [code, out.string, err.string]
   end
 
   def test_missing_key_exits_with_turkish_message_without_stack_trace
     code, _out, err = run_cli([])
     assert_equal 1, code
-    assert_includes err, "OPENROUTER_API_KEY ortam değişkeni tanımlı değil"
+    assert_includes err, "GEMINI_API_KEY ortam değişkeni tanımlı değil (sağlayıcı: Google Gemini Decisions API)"
+    assert_includes err, "aistudio.google.com/apikey"
     refute_match(/\.rb:\d+/, err)
+
+    code, _out, err = run_cli([], env: { "DECISION_PROVIDER" => "openrouter", "GEMINI_API_KEY" => "g" })
+    assert_equal 1, code
+    assert_includes err, "OPENROUTER_API_KEY ortam değişkeni tanımlı değil"
+  end
+
+  def test_unknown_provider_is_rejected
+    code, _out, err = run_cli([], env: { "DECISION_PROVIDER" => "bilinmeyen", "GEMINI_API_KEY" => "g" })
+    assert_equal 2, code
+    assert_includes err, "Geçerli değerler: gemini, openrouter"
+  end
+
+  def test_banner_names_selected_provider
+    _code, out, = run_cli([], env: { "GEMINI_API_KEY" => "g" })
+    assert_includes out, "Gemini Decision (System 1 karar modeli, Google Gemini Decisions API)"
+    _code, out, = run_cli([], env: { "DECISION_PROVIDER" => "openrouter", "OPENROUTER_API_KEY" => "o" })
+    assert_includes out, "Jev (System 1 karar modeli, OpenRouter Decisions API (TypeSafe Jev))"
   end
 
   def test_unknown_flag_and_help
@@ -89,13 +109,13 @@ class CliTest < Minitest::Test
     interrupting = Object.new
     def interrupting.gets = raise(Interrupt)
     out = StringIO.new
-    code = Yenilik::CLI.start([], api_key: "k", env: {}, input: interrupting, output: out, error: StringIO.new)
+    code = Yenilik::CLI.start([], env: { "GEMINI_API_KEY" => "k" }, input: interrupting, output: out, error: StringIO.new)
     assert_equal 130, code
     assert_includes out.string, "Ctrl+C algılandı"
   end
 
   def test_eof_exits_cleanly
-    code, out, = run_cli([], api_key: "k", input: "")
+    code, out, = run_cli([], env: { "GEMINI_API_KEY" => "k" }, input: "")
     assert_equal 0, code
     assert_includes out, "Girdi sona erdi"
   end

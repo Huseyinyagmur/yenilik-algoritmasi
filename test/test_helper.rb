@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
 # Testler AĞSIZ çalışır: gerçek anahtar kullanılmaz, gerçek HTTP denenirse test hata verir.
-ENV.delete("OPENROUTER_API_KEY")
-ENV.delete("MIN_CONFIDENCE")
-ENV.delete("DECISION_MODEL")
+%w[OPENROUTER_API_KEY GEMINI_API_KEY DECISION_PROVIDER DECISION_MODEL LLM_MODEL MIN_CONFIDENCE].each { ENV.delete(_1) }
 ENV["YENILIK_AGSIZ"] = "1"
 
 require "minitest/autorun"
@@ -54,6 +52,18 @@ module TestSupport
     })
   end
 
+  # Gemini Decisions API dokümanındaki yanıt şeması: answers{key => {type, choice, probabilities, confidence}}, usage
+  # (yanıtta model alanı yoktur).
+  def self.gemini_body(choice:, probabilities:, key: Yenilik::DecisionClient::QUESTION_KEY)
+    JSON.generate({
+      "answers" => {
+        key => { "type" => "choice", "choice" => choice, "confidence" => probabilities.values.max,
+                 "probabilities" => probabilities }
+      },
+      "usage" => { "total_input_tokens" => 287 }
+    })
+  end
+
   def self.decision(probabilities, latency_ms: 150.0)
     choice = probabilities.max_by { |_key, p| p }.first
     Yenilik::Decision.success(choice: choice, probabilities: probabilities, latency_ms: latency_ms)
@@ -62,6 +72,10 @@ module TestSupport
   # Game testleri için: sırayla hazır Decision döndüren sahte istemci (ağ yok).
   class ScriptedClient
     attr_reader :requests
+
+    def short_name = "Test Decision"
+    def provider_name = "Sahte Sağlayıcı"
+    def model = "test-model-1"
 
     def initialize(*decisions)
       @decisions = decisions
