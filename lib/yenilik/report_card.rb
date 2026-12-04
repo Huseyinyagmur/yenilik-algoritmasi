@@ -112,6 +112,7 @@ module Yenilik
       content = ["System 1 (Jev) vs System 2 (generative LLM)"]
       if values.empty?
         content << "Jev ölçümü yok; karşılaştırma yapılamadı."
+        content.concat(llm_lines(llm_result, nil)) if llm_result
       else
         avg = values.sum / values.size
         content << "Jev bu turda ortalama #{fmt_ms(avg)} ms."
@@ -130,8 +131,10 @@ module Yenilik
     def llm_lines(result, jev_avg)
       return ["GERÇEK LLM ölçümü (#{result.model}) başarısız: #{result.error_message}"] unless result.ok?
 
-      ["GERÇEK ölçüm (--llm-olc): #{result.model} #{fmt_ms(result.latency_ms)} ms",
-       "→ Bu ölçüme göre Jev ~#{ratio(result.latency_ms, jev_avg)} kat hızlı."]
+      measured = "GERÇEK ölçüm (--llm-olc): #{result.model} #{fmt_ms(result.latency_ms)} ms"
+      return [measured] unless jev_avg
+
+      [measured, "→ Bu ölçüme göre Jev ~#{ratio(result.latency_ms, jev_avg)} kat hızlı."]
     end
 
     def row_cells(record)

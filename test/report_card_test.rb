@@ -85,6 +85,18 @@ class ReportCardTest < Minitest::Test
     assert_includes output, "Jev ~22 kat hızlı"
   end
 
+  def test_llm_result_is_shown_even_when_jev_failed
+    failed = record(:caching, Yenilik::Decision.failure(:unreachable, "Model ulaşılamadı: (401)", latency_ms: 400.0))
+    ok = Yenilik::LlmProbe::Result.new(model: "kucuk/llm", latency_ms: 4000.0, error_message: nil)
+    output = card.render([failed], llm_result: ok)
+    assert_includes output, "Jev ölçümü yok"
+    assert_includes output, "GERÇEK ölçüm (--llm-olc): kucuk/llm 4000 ms"
+    refute_includes output, "kat hızlı"
+
+    bad = Yenilik::LlmProbe::Result.new(model: "firma/yok", latency_ms: nil, error_message: "LLM ölçümü başarısız (HTTP 401)")
+    assert_includes card.render([failed], llm_result: bad), "GERÇEK LLM ölçümü (firma/yok) başarısız: LLM ölçümü başarısız (HTTP 401)"
+  end
+
   def test_divergence_note_for_earlier_steps
     problem = record(:slow_performance, TestSupport.decision({ scalability: 0.7, slow_performance: 0.3 }),
                      number: "2", title: "Problem", kind: :problem)
