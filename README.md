@@ -81,7 +81,7 @@ Windows'ta Türkçe karakterler bozuk görünürse önce `chcp 65001` komutunu �
 
 ## 3. Fortune 500 + Jev kullanım senaryosu: Workday
 
-**Şirket.** Workday, Fortune 500 2026 listesinde 430. sıradadır ([Fortune şirket profili](https://fortune.com/company/workday/)).
+**Şirket.** Workday, 2024'te Fortune 500 listesine ilk kez girmiştir ([Workday resmi blogu](https://blog.workday.com/en-us/workday-hits-new-milestone-conversation-with-carl-eschenbach.html); [Fortune haberi](https://fortune.com/2024/06/05/fortune-500-workday-hr-software-company-debut/)).
 
 **Çözülen problem.** Workday, yapay zekâ asistanı Sana'yı İK, finans ve BT yazılımının yeni ana ekranı yaptı. Sana, kullanıcı yazarken arayüzü anlık olarak kurar. Arayüzü bir LLM çizmez; Jev, Workday'in önceden tasarladığı bileşenler arasından seçim yapar. The New Stack'in anlattığı demoda iki örnek var:
 - Maaş sorusu, tutarı tıklamayla açılan bir kart getirdi.
@@ -112,9 +112,11 @@ Workday, Jev'e tasarım sistemindeki tüm atomik bileşenleri verdi ve seçim ma
 **Kaynakça** (erişim tarihi: 4 Aralık 2026)
 1. F. Lardinois, "Workday is using TypeSafe's Jev to build user interfaces on the fly", The New Stack, 13 Eki 2026. https://thenewstack.io/workday-is-using-typesafes-jev-to-build-user-interfaces-on-the-fly/
 2. Workday, "Subprocessors" (PDF, son güncelleme 1 Ara 2026). https://www.workday.com/content/dam/web/en-us/documents/legal/workday-subprocessors.pdf
-3. Fortune, "Workday: Company Profile, Rankings" (Fortune 500 2026: #430). https://fortune.com/company/workday/
-4. OpenRouter, "Decisions" (kılavuz ve API referansı). https://openrouter.ai/docs/guides/features/decisions , https://openrouter.ai/docs/api/reference/decisions
-5. OpenRouter, "Jev tutorial". https://openrouter.ai/docs/guides/community/jev-tutorial
+3. Workday Blog, "Workday Hits a New Milestone: A Conversation With Carl Eschenbach" (2024). https://blog.workday.com/en-us/workday-hits-new-milestone-conversation-with-carl-eschenbach.html
+4. E. Burleigh, "HR software company Workday just made its Fortune 500 debut", Fortune, 5 Haz 2024. https://fortune.com/2024/06/05/fortune-500-workday-hr-software-company-debut/
+5. OpenRouter, "Decisions" (kılavuz ve API referansı). https://openrouter.ai/docs/guides/features/decisions , https://openrouter.ai/docs/api/reference/decisions
+6. OpenRouter, "Jev tutorial". https://openrouter.ai/docs/guides/community/jev-tutorial
+7. Fortune, "Workday: Company Profile, Rankings" (ek kaynak). https://fortune.com/company/workday/
 
 ## 4. Puanlama, ceza, seviye ve rozetler
 
