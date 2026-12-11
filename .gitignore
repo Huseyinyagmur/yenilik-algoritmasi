@@ -3,3 +3,4 @@
 *.key
 coverage/
 .DS_Store
+docs/*-sahte.md

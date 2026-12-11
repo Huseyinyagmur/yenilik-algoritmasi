@@ -52,6 +52,7 @@ class Vaka13MimarKarariTest < Minitest::Test
     assert_equal :ayri_servis, karar.secim
     assert_includes transport.calls.first.fetch(:body).fetch("state"), "Modül: odeme"
     assert_equal "typesafe/jev-1.14", transport.calls.first.fetch(:body).fetch("model")
+    assert_equal "typesafe/jev-1.14-20261001", karar.surum
   end
 
   def test_hicbiri_karar_uydurmaz_modul_monolitte_kalir
@@ -123,10 +124,12 @@ class Vaka13MimarKarariTest < Minitest::Test
     ]
     Dir.mktmpdir do |dizin|
       yol = File.join(dizin, "kararlar.json")
-      V::KararDeposu.kaydet(kararlar, saglayici: "Test", model: "m-1", yol: yol, tarih: "2026-12-11T10:00:00+03:00")
+      V::KararDeposu.kaydet(kararlar, kisa_ad: "Jev", saglayici: "Test", model: "m-1", yol: yol,
+                                      tarih: "2026-12-11T10:00:00+03:00")
       okunan = V::KararDeposu.oku(vaka, yol)
       assert_equal kararlar, okunan.kararlar
-      assert_equal ["Test", "m-1", "2026-12-11T10:00:00+03:00"], [okunan.saglayici, okunan.model, okunan.tarih]
+      assert_equal ["Jev", "Test", "m-1", "2026-12-11T10:00:00+03:00"],
+                   [okunan.kisa_ad, okunan.saglayici, okunan.model, okunan.tarih]
 
       File.write(yol, '{"kararlar":[{"modul":"hayalet"}]}')
       assert_raises(V::VeriHatasi) { V::KararDeposu.oku(vaka, yol) }

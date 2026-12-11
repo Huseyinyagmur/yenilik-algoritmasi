@@ -5,7 +5,7 @@ require "time"
 
 module Yenilik
   module Vaka13
-    KayitliKararlar = Data.define(:saglayici, :model, :tarih, :kararlar)
+    KayitliKararlar = Data.define(:kisa_ad, :saglayici, :model, :tarih, :kararlar)
 
     # Ölçüm koşularında aynı kararlar kullanılsın diye karar modelinin cevapları data/kararlar.json'a yazılır.
     # Dosya JSON'dur: String anahtarlarla okunur ve bilinen modül/seçenek tablolarıyla Symbol'e eşlenir.
@@ -17,12 +17,12 @@ module Yenilik
 
       def var_mi?(yol = YOL) = File.file?(yol)
 
-      def kaydet(kararlar, saglayici:, model:, yol: YOL, tarih: Time.now.iso8601)
+      def kaydet(kararlar, kisa_ad:, saglayici:, model:, yol: YOL, tarih: Time.now.iso8601)
         veri = {
-          "saglayici" => saglayici, "model" => model, "tarih" => tarih,
+          "kisa_ad" => kisa_ad, "saglayici" => saglayici, "model" => model, "tarih" => tarih,
           "kararlar" => kararlar.map do |k|
             { "modul" => k.modul.to_s, "durum" => k.durum.to_s, "secim" => k.secim&.to_s,
-              "olasiliklar" => k.olasiliklar.to_h { [_1.to_s, _2] }, "ms" => k.ms }
+              "olasiliklar" => k.olasiliklar.to_h { [_1.to_s, _2] }, "ms" => k.ms, "surum" => k.surum }
           end
         }
         File.write(yol, "#{JSON.pretty_generate(veri)}\n")
@@ -38,10 +38,11 @@ module Yenilik
             durum: tablo(DURUMLAR, k.fetch("durum"), "durum"),
             secim: k.fetch("secim")&.then { tablo(secenekler, _1, "seçenek") },
             olasiliklar: k.fetch("olasiliklar").to_h { [tablo(secenekler, _1, "seçenek"), Float(_2)] }.freeze,
-            ms: k.fetch("ms")
+            ms: k.fetch("ms"),
+            surum: k.fetch("surum", nil)
           )
         end
-        KayitliKararlar.new(saglayici: veri.fetch("saglayici"), model: veri.fetch("model"),
+        KayitliKararlar.new(kisa_ad: veri.fetch("kisa_ad", "Karar modeli"), saglayici: veri.fetch("saglayici"), model: veri.fetch("model"),
                             tarih: veri.fetch("tarih"), kararlar: kararlar.freeze)
       rescue JSON::ParserError, KeyError, TypeError, ArgumentError => e
         raise VeriHatasi, "#{File.basename(yol)} okunamadı (#{e.message}). 'ruby uygulama.rb olc --canli' ile yeniden oluştur."

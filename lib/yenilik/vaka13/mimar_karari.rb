@@ -11,7 +11,10 @@ module Yenilik
     #          :hicbiri     -> model "Hiçbiri" dedi; modül monolitte kalır, insan mimar incelemeli
     #          :dusuk_guven -> en yüksek olasılık MIN_CONFIDENCE altında (fail-closed); monolitte kalır
     #          :reddetti    -> model/girdi reddedildi; olasılık yok, monolitte kalır
-    MimarKarari = Data.define(:modul, :durum, :secim, :olasiliklar, :ms) do
+    #   surum: yanıttaki model sürümü (Jev tarihli sürüm döndürür; Gemini döndürmez -> istenen model)
+    MimarKarari = Data.define(:modul, :durum, :secim, :olasiliklar, :ms, :surum) do
+      def initialize(surum: nil, **) = super
+
       def incelenmeli? = durum != :karar
 
       # Topolojiye uygulanacak eylem: yalnızca :karar durumunda seçeneğin eylemi, aksi halde :insan.
@@ -92,7 +95,7 @@ module Yenilik
         case decision
         in { status: :ok, choice: Symbol => secim, probabilities: Hash => olasiliklar } if gecerli?(secim, olasiliklar)
           MimarKarari.new(modul: modul_adi, durum: durum(secim, olasiliklar), secim: secim,
-                          olasiliklar: olasiliklar.dup.freeze, ms: ms)
+                          olasiliklar: olasiliklar.dup.freeze, ms: ms, surum: decision.model)
         in { status: :refusal }
           MimarKarari.new(modul: modul_adi, durum: :reddetti, secim: nil, olasiliklar: {}.freeze, ms: ms)
         in { status: :invalid, error_message: String => mesaj }
