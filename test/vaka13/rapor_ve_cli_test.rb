@@ -132,11 +132,15 @@ class Vaka13CliTest < Minitest::Test
       end
       V::KararDeposu.kaydet(kararlar, kisa_ad: "Jev", saglayici: "Test", model: "m", yol: yol)
     end
-    birim_satiri = @olcum.lines.detect { _1.start_with?("| Dağıtım birimi / servis") }
+    birim_satiri = @olcum.lines.detect { _1.start_with?("| Dağıtım birimi (adet)") }
     hucreler = birim_satiri.split("|").map(&:strip).reject(&:empty?)
     assert_equal "1 ± 0", hucreler[1]   # Önce-A
     assert_equal "1 ± 0", hucreler[3]   # Sonra 0,50: hiçbir karar uygulanmaz
     refute_equal "1 ± 0", hucreler[4]   # Sonra 0,40: birleştir kararları uygulanır
+    assert_includes @olcum, "Sonra + #10 (eşik 0,40)"
+    assert_includes @olcum, "ikinci TRIZ müdahalesi (#10 Ön eylem)"
+    atlama = @olcum.lines.detect { _1.start_with?("| İstek başına ağ atlaması") }.split("|").map(&:strip).reject(&:empty?)
+    assert_operator Float(atlama[6].split(" ± ").first.tr(",", ".")), :<, Float(atlama[4].split(" ± ").first.tr(",", "."))
   end
 
   def test_esikle_olasiliklari_yeniden_yorumlar

@@ -16,6 +16,12 @@ ag_atlamasi_ms:              # aynı bölgede servisler arası HTTP/gRPC + servi
   sigma: 0.6                 # sağa çarpık kuyruk (p95 ~ 8 ms)
 serilestirme_ms: 0.4         # JSON kodlama/çözme, atlama başına
 
+# --- TRIZ #10 Ön eylem (toplu ön-yükleme) ---
+# Ekip sınırını geçen ve istek başına en az bu kadar çağrı yapan kenar, birim sınırını aşıyorsa
+# çağrılar tek bir toplu (batch) ön-yükleme isteğine indirilir: 1 ağ atlaması + 1 serileştirme.
+toplu_cagri_esigi: 3
+toplu_cagri_yuk_ms: 0.2      # toplu istekte öğe başına ek yük (daha büyük gövde: kodlama/çözme + aktarım)
+
 # --- Dağıtım ---
 release_treni_araligi_saat: 168   # monolit: haftalık ortak release treni
 bagimsiz_dagitim_hatti_saat: 1.0  # tek ekibin kendi CI/CD hattı (test + kanarya)

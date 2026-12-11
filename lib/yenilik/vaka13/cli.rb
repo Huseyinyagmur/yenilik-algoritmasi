@@ -119,6 +119,8 @@ module Yenilik
       # Ana eşik (MIN_CONFIDENCE, varsayılan 0,50) önceden belirlenmiş ana sonuçtur. Daha düşük eşikler
       # sonuç görüldükten sonra eklenen duyarlılık analizidir: aynı olasılıklar, modele yeniden sorulmaz.
       DUYARLILIK_ESIKLERI = [0.40, 0.30].freeze
+      # İkinci TRIZ müdahalesi (#10 Ön eylem) sonuçlar görüldükten sonra eklendi; 0,40 topolojisine uygulanır.
+      ON_EYLEM_ESIGI = 0.40
 
       def olc
         kayit = olcum_kararlari
@@ -129,10 +131,13 @@ module Yenilik
           "Önce-B (naif mikroservis)" => sim.olc(TopolojiKurucu.naif(@vaka), **istek_ayari)
         }
         esikler.each { |etiket, (_kararlar, topoloji)| ozetler[etiket] = sim.olc(topoloji, **istek_ayari) }
+        on_eylem = on_eylem_olcumu(esikler)
+        ozetler[on_eylem.fetch(:etiket)] = on_eylem.fetch(:ozet) if on_eylem
         sureler = kayit.kararlar.map(&:ms)
-        tablo = Rapor.olcum_tablosu(ozetler, karar_sureleri: esikler.keys.to_h { [_1, sureler] },
+        sonra_sutunlari = ozetler.keys.drop(2)
+        tablo = Rapor.olcum_tablosu(ozetler, karar_sureleri: sonra_sutunlari.to_h { [_1, sureler] },
                                              model_adi: kayit.kisa_ad)
-        md = olcum_markdown(kayit, esikler, tablo)
+        md = olcum_markdown(kayit, esikler, tablo, on_eylem)
         @output.puts(md)
         if @sahte
           sahte_uyarisi
@@ -148,9 +153,19 @@ module Yenilik
       def ana_esik = Scoring.min_confidence(@env)
 
       # { "Sonra eşik 0,50 (ana)" => [kararlar, Topoloji], "Sonra eşik 0,40 (duyarlılık)" => ... }
+      def esik_etiketi(esik) = "Sonra eşik #{Rapor.sayi(esik, 2)} (#{esik == ana_esik ? 'ana' : 'duyarlılık'})"
+
+      # #10 Ön eylem: ON_EYLEM_ESIGI topolojisi, toplu ön-yükleme açık simülasyonla, aynı tohumlarla.
+      def on_eylem_olcumu(esikler)
+        _kararlar, topoloji = esikler.fetch(esik_etiketi(ON_EYLEM_ESIGI)) { return nil }
+        sim = Simulasyon.new(@vaka, on_yukleme: true)
+        { etiket: "Sonra + #10 (eşik #{Rapor.sayi(ON_EYLEM_ESIGI, 2)})", ozet: sim.olc(topoloji, **istek_ayari),
+          kenarlar: sim.toplu_kenarlar(topoloji) }
+      end
+
       def esik_topolojileri(kayit)
         [ana_esik, *DUYARLILIK_ESIKLERI.select { _1 < ana_esik }].to_h do |esik|
-          etiket = "Sonra eşik #{Rapor.sayi(esik, 2)} (#{esik == ana_esik ? 'ana' : 'duyarlılık'})"
+          etiket = esik_etiketi(esik)
           kararlar = kayit.kararlar.map { _1.esikle(esik) }
           [etiket, [kararlar, karar_topolojisi(kararlar, "#{etiket}: #{kayit.kisa_ad} + TRIZ")]]
         end
@@ -183,9 +198,16 @@ module Yenilik
                             tarih: Time.now.iso8601, kararlar: kararlar)
       end
 
-      def olcum_markdown(kayit, esikler, tablo)
+      def olcum_markdown(kayit, esikler, tablo, on_eylem)
         m = @vaka.maliyet
         ana_etiket, (ana_kararlar, ana_topoloji) = esikler.first
+        on_eylem_notu = if on_eylem
+                          kenarlar = on_eylem.fetch(:kenarlar).map { "#{_1.kaynak} → #{_1.hedef} (#{_1.adet})" }
+                          "- #{on_eylem.fetch(:etiket)}: sonuçlar görüldükten sonra eklenen ikinci TRIZ müdahalesi (#10 Ön eylem). " \
+                            "Aynı kararlar ve tohumlar; ekip sınırını geçen, istek başına ≥ #{m.toplu_cagri_esigi} çağrılı ve birim " \
+                            "sınırını aşan kenarlar tek toplu ön-yükleme çağrısına iner (1 atlama + öğe başına " \
+                            "#{Rapor.sayi(m.toplu_cagri_yuk_ms, 1)} ms yük). Toplu kenarlar: #{kenarlar.empty? ? 'yok' : kenarlar.join(', ')}"
+                        end
         <<~MD
           #{'> **SAHTE MODEL** — bu tablo gerçek karar modeli sonucu değildir, README’ye konmaz.' if @sahte}
           ## Ölçüm: Önce-A / Önce-B / Sonra
@@ -194,6 +216,7 @@ module Yenilik
 
           - Karar modeli: #{kayit.kisa_ad} (#{kayit.saglayici}), model `#{kayit.model}`, kararların tarihi #{kayit.tarih}
           - #{ana_etiket}: önceden belirlenmiş ana sonuç. Diğer Sonra sütunları aynı kararlarla, modele yeniden sorulmadan, sonuç görüldükten sonra yapılan duyarlılık analizidir.
+          #{on_eylem_notu}
           - Koşu: #{m.tohumlar.size} tohum (#{m.tohumlar.join(', ')}), koşu başına #{istek_ayari.fetch(:istek_sayisi, m.istek_sayisi)} istek + #{m.hafta_sayisi} haftalık değişiklik akışı; ortalama ± örneklem std
           - Ortam: #{RUBY_DESCRIPTION}; #{Etc.nprocessors} çekirdek
           #{esikler.map { |etiket, (_k, t)| "- #{etiket} topolojisi: #{t.birimler.map { "#{_1.ad} (#{_1.moduller.join(', ')})" }.join(' · ')}" }.join("\n")}

@@ -67,6 +67,51 @@ class Vaka13SimulasyonTest < Minitest::Test
     assert_in_delta 0.0, sim.kos(birlesik, 1).bagimsiz_oran
   end
 
+  # #10 Ön eylem: a(T1) -> c(T2) 4 çağrı (toplu), a -> b(T1) 3 çağrı (aynı ekip), a -> d(T2) 2 çağrı (eşik altı)
+  def on_eylem_vakasi
+    Vaka13Destek.kucuk_vaka(
+      moduller: { a: ["T1", 1], b: ["T1", 1], c: ["T2", 1], d: ["T2", 1] },
+      cagrilar: [[:a, :c, 4], [:a, :b, 3], [:a, :d, 2]],
+      uc_noktalar: [Vaka13Destek.uc(:u, :a, [[:a, :c, 4], [:a, :b, 3], [:a, :d, 2]])],
+      maliyet: { istek_sayisi: 100, tohumlar: [1, 2] }
+    )
+  end
+
+  def test_on_eylem_ekip_siniri_gecen_yogun_kenari_tek_atlamaya_indirir
+    v = on_eylem_vakasi
+    naif = K.naif(v)
+    uc = v.uc_noktalar.first
+    _, normal = V::Simulasyon.new(v).istek_suresi(naif, uc, Random.new(3))
+    _, toplu = V::Simulasyon.new(v, on_yukleme: true).istek_suresi(naif, uc, Random.new(3))
+    assert_equal 4 + 3 + 2, normal
+    assert_equal 1 + 3 + 2, toplu # yalnızca a -> c toplu; aynı ekip (a -> b) ve eşik altı (a -> d) değişmez
+    assert_equal [[:a, :c]], V::Simulasyon.new(v, on_yukleme: true).toplu_kenarlar(naif).map { [_1.kaynak, _1.hedef] }
+    assert_empty V::Simulasyon.new(v).toplu_kenarlar(naif)
+  end
+
+  def test_on_eylem_ayni_birimdeki_kenara_dokunmaz_ve_gecikmeyi_dusurur
+    v = on_eylem_vakasi
+    uc = v.uc_noktalar.first
+    sim = V::Simulasyon.new(v, on_yukleme: true)
+    _, monolit_atlama = sim.istek_suresi(K.monolit(v), uc, Random.new(3))
+    assert_equal 0, monolit_atlama
+    assert_empty sim.toplu_kenarlar(K.monolit(v))
+
+    normal, = V::Simulasyon.new(v).istek_suresi(K.naif(v), uc, Random.new(3))
+    toplu, = sim.istek_suresi(K.naif(v), uc, Random.new(3))
+    assert_operator toplu, :<, normal
+    assert_operator V::Simulasyon.new(v, on_yukleme: true).kos(K.naif(v), 1).p95_ms, :<,
+                    V::Simulasyon.new(v).kos(K.naif(v), 1).p95_ms
+  end
+
+  def test_on_eylem_dagitim_metriklerini_degistirmez
+    v = on_eylem_vakasi
+    normal = V::Simulasyon.new(v).kos(K.naif(v), 1)
+    toplu = V::Simulasyon.new(v, on_yukleme: true).kos(K.naif(v), 1)
+    assert_equal [normal.bagimsiz_oran, normal.patlama_yaricapi, normal.bekleme_saat, normal.birim_sayisi, normal.aylik_tl],
+                 [toplu.bagimsiz_oran, toplu.patlama_yaricapi, toplu.bekleme_saat, toplu.birim_sayisi, toplu.aylik_tl]
+  end
+
   def test_sema_degisikligi_paylasan_birimleri_de_dagitir
     v = vaka(sema_degisikligi_orani: 1.0)
     sim = V::Simulasyon.new(v)

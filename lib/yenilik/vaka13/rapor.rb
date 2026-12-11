@@ -12,7 +12,7 @@ module Yenilik
         [:p50_ms, "p50 gecikme (ms)", 1.0, 1],
         [:p95_ms, "p95 gecikme (ms)", 1.0, 1],
         [:atlama, "İstek başına ağ atlaması (adet)", 1.0, 2],
-        [:birim_sayisi, "Dağıtım birimi / servis (adet)", 1.0, 0],
+        [:birim_sayisi, "Dağıtım birimi (adet)", 1.0, 0],
         [:aylik_tl, "İşletim maliyeti (₺/ay)", 1.0, 0]
       ].freeze
 

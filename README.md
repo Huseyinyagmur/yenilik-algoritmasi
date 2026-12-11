@@ -14,39 +14,52 @@ Hüseyin Mert Yağmur · YZM379 Ruby ve Modern Web Mimarisi · Dr. Nurettin Şen
 
 ## Öncesi / sonrası ölçüm (5 koşu, ortalama ± std)
 
-| Metrik                                           | Önce-A (monolit) | Önce-B (naif mikroservis) | Sonra eşik 0,50 (ana) | Sonra eşik 0,40 (duyarlılık) | Sonra eşik 0,30 (duyarlılık) |
-|--------------------------------------------------|------------------|---------------------------|-----------------------|------------------------------|------------------------------|
-| Bağımsız dağıtılabilen değişiklik (%)            | 0,0 ± 0,0        | 94,6 ± 1,1                | 0,0 ± 0,0             | 40,1 ± 4,3                   | 40,1 ± 4,3                   |
-| Değişiklik başına yeniden dağıtılan modül (adet) | 12,00 ± 0,00     | 1,09 ± 0,02               | 12,00 ± 0,00          | 5,43 ± 0,18                  | 5,43 ± 0,18                  |
-| Ortalama dağıtım bekleme (sa)                    | 83,0 ± 1,8       | 4,6 ± 1,1                 | 83,0 ± 1,8            | 50,3 ± 2,8                   | 50,3 ± 2,8                   |
-| p50 gecikme (ms)                                 | 7,9 ± 0,1        | 22,4 ± 0,1                | 7,9 ± 0,1             | 19,0 ± 0,1                   | 19,0 ± 0,1                   |
-| p95 gecikme (ms)                                 | 39,5 ± 0,3       | 127,2 ± 2,0               | 39,5 ± 0,3            | 94,1 ± 0,3                   | 94,1 ± 0,3                   |
-| İstek başına ağ atlaması (adet)                  | 0,00 ± 0,00      | 6,54 ± 0,03               | 0,00 ± 0,00           | 4,46 ± 0,01                  | 4,46 ± 0,01                  |
-| Dağıtım birimi / servis (adet)                   | 1 ± 0            | 12 ± 0                    | 1 ± 0                 | 3 ± 0                        | 3 ± 0                        |
-| İşletim maliyeti (₺/ay)                          | 46.800 ± 0       | 231.600 ± 0               | 46.800 ± 0            | 80.400 ± 0                   | 80.400 ± 0                   |
-| Gemini Decision karar süresi (ms, ort. / maks.)  | —                | —                         | 588 / 707             | 588 / 707                    | 588 / 707                    |
+| Metrik                                           | Önce-A (monolit) | Önce-B (naif mikroservis) | Sonra eşik 0,50 (ana) | Sonra eşik 0,40 (duyarlılık) | Sonra eşik 0,30 (duyarlılık) | Sonra + #10 (eşik 0,40) |
+|--------------------------------------------------|------------------|---------------------------|-----------------------|------------------------------|------------------------------|-------------------------|
+| Bağımsız dağıtılabilen değişiklik (%)            | 0,0 ± 0,0        | 94,6 ± 1,1                | 0,0 ± 0,0             | 40,1 ± 4,3                   | 40,1 ± 4,3                   | 40,1 ± 4,3              |
+| Değişiklik başına yeniden dağıtılan modül (adet) | 12,00 ± 0,00     | 1,09 ± 0,02               | 12,00 ± 0,00          | 5,43 ± 0,18                  | 5,43 ± 0,18                  | 5,43 ± 0,18             |
+| Ortalama dağıtım bekleme (sa)                    | 83,0 ± 1,8       | 4,6 ± 1,1                 | 83,0 ± 1,8            | 50,3 ± 2,8                   | 50,3 ± 2,8                   | 50,3 ± 2,8              |
+| p50 gecikme (ms)                                 | 7,9 ± 0,1        | 22,4 ± 0,1                | 7,9 ± 0,1             | 19,0 ± 0,1                   | 19,0 ± 0,1                   | 19,0 ± 0,1              |
+| p95 gecikme (ms)                                 | 39,5 ± 0,3       | 127,2 ± 2,0               | 39,5 ± 0,3            | 94,1 ± 0,3                   | 94,1 ± 0,3                   | 62,2 ± 0,7              |
+| İstek başına ağ atlaması (adet)                  | 0,00 ± 0,00      | 6,54 ± 0,03               | 0,00 ± 0,00           | 4,46 ± 0,01                  | 4,46 ± 0,01                  | 2,76 ± 0,01             |
+| Dağıtım birimi (adet)                            | 1 ± 0            | 12 ± 0                    | 1 ± 0                 | 3 ± 0                        | 3 ± 0                        | 3 ± 0                   |
+| İşletim maliyeti (₺/ay)                          | 46.800 ± 0       | 231.600 ± 0               | 46.800 ± 0            | 80.400 ± 0                   | 80.400 ± 0                   | 80.400 ± 0              |
+| Gemini Decision karar süresi (ms, ort. / maks.)  | —                | —                         | 588 / 707             | 588 / 707                    | 588 / 707                    | 588 / 707               |
 
 - **Karar modeli:** Google Gemini Decision 1 (`gemini-decision-1`, Gemini Decisions API, `DECISION_PROVIDER=gemini`). Kararları 11 Aralık 2026 09:24'te aldım, hepsi `data/kararlar.json` dosyasında. Gemini yanıtı sürüm alanı döndürmüyor, o yüzden tabloya istenen model kimliğini yazdım. Tablo `ruby uygulama.rb olc` çıktısından geliyor, `docs/olcum.md` dosyasında tam hali var.
 - **Ana sonuç eşik 0,50 sütunu.** `MIN_CONFIDENCE` eşiğini ölçümden önce 0,50 olarak belirledim. En yüksek olasılığı bu eşiğin altında kalan kararı program uygulamıyor (fail-closed), modülü monolitte bırakıyor.
 - **0,40 ve 0,30 sütunları duyarlılık analizi.** Bu iki sütunu ana sonucu gördükten sonra ekledim. Aynı kararları ve aynı olasılıkları kullanıyorlar, modele yeniden sormadım. Ana sonucun yerine geçmiyorlar.
+- **Sonra + #10 sütunu ikinci bir TRIZ müdahalesi.** Bunu da sonuçlar görüldükten sonra ekledim: 0,40 topolojisinde sohbetli, ekip sınırını geçen kenarlara toplu ön-yükleme (#10 Ön eylem). Açıklaması "Sonuç ne diyor" bölümünde.
 - Koşu tohumları: 1301, 1302, 1303, 1304, 1305 (`data/maliyet.yml`). Her koşu 10 000 istek ve 4 haftalık değişiklik akışı simüle ediyor. Her sütun aynı tohumları kullanıyor.
 - Ortam: ruby 3.4.11 (2026-09-23 revision 592f1ffdb3) +PRISM [x64-mingw-ucrt], Windows 11, 20 çekirdek. Ölçüm 1 saniyenin altında bitiyor.
 
-### Sonuç ne diyor
-
-**Ana eşikte (0,50) TRIZ çözümü topolojiyi değiştirmedi. Sonra, Önce-A ile birebir aynı çıktı.** Model 12 modülün hiçbirinde "ayrı servis" önermedi. Bu seçeneğe verdiği en yüksek olasılık %14 (raporlama). Dört modülde (sepet %47, odeme %45, kampanya %43, siparis %49) "birleştir" dedi, ama dördü de 0,50'nin altında kaldı. Arama (%42) ve kargo (%47) için "modülde kalsın" kararı da eşiğin altında. Program bu altı modülü "⚠ insan mimar incelemeli" diye işaretledi.
-
-**Eşik, koşulda ayırmanın ayar düğmesi.** 4 seçenekte rastgele taban %25. Birleştir kararları bu tabanın üstünde, ama ikinci seçenekle aralarındaki fark küçük. Sepette birleştir %47, modülde kalsın %40. Eşiği düşürürsen daha az emin kararları da uygulamış olursun. 0,40'ta sepet + odeme + kampanya (Sepet-Odeme ekibi) ve siparis + stok (Lojistik ekibi) monolitten iki birim olarak çıkıyor. Bağımsız dağıtım %0'dan %40'a çıkıyor, ortalama bekleme 83 saatten 50 saate iniyor. Bedeli de var: p95 gecikme 39,5 ms'den 94 ms'ye, işletim maliyeti 46.800 ₺'den 80.400 ₺'ye çıkıyor. 0,30 eşiği 0,40 ile aynı sonucu veriyor, çünkü en düşük karar olasılığı %42.
-
-Duyarlılık noktası da şartnamenin hedefini tutturmuyor. Önce-B'nin bağımsız dağıtımının (%95) yarısından azını alıyor (%40). p95 gecikmeyi de Önce-A'ya (39,5 ms) değil Önce-B'ye (127 ms) yaklaştırıyor (94 ms). Ölçümden önce belirlediğimiz ekip içi birleştirme kuralı bunun bir parçası. Sepet istek başına 6 kez stok'u çağırıyor, ama stok Lojistik ekibinde. Kural sepeti kendi ekibiyle (odeme, kampanya), stok'u siparis ile birleştiriyor. Böylece en sohbetli kenar (sepet → stok) ve katalog → stok, kampanya → katalog çağrıları birim sınırını geçiyor. İstek başına ağ atlaması 4,46'ya çıkıyor (Önce-B'de 6,54). Conway yasasına uymanın bedeli bu tabloda görünüyor.
-
 ## Çalıştırma
 
-Anahtarı kendi kabuğunda ortam değişkeni olarak tanımla: Gemini için `GEMINI_API_KEY` (varsayılan sağlayıcı), Jev için `DECISION_PROVIDER=openrouter` ve `OPENROUTER_API_KEY` (model `typesafe/jev-1.14`). Anahtarı bir dosyaya ya da bu repoya yazma.
+Anahtarı yalnızca kendi kabuğunda tanımla, hiçbir dosyaya yazma. Varsayılan sağlayıcı Gemini Decision 1:
+
+```bash
+export GEMINI_API_KEY=...                  # bash / zsh
+```
+
+```powershell
+$env:GEMINI_API_KEY = "..."                # PowerShell
+```
+
+Jev (OpenRouter, `typesafe/jev-1.14`) için:
+
+```bash
+export DECISION_PROVIDER=openrouter OPENROUTER_API_KEY=...          # bash / zsh
+```
+
+```powershell
+$env:DECISION_PROVIDER = "openrouter"; $env:OPENROUTER_API_KEY = "..."   # PowerShell
+```
+
+Sonra:
 
 ```bash
 ruby uygulama.rb                 # demo: vaka kartı, bağımlılık grafiği, mimar oyunu (canlı ms), karar raporu, özet tablo
-ruby uygulama.rb olc             # data/kararlar.json ile 5 koşulu ölçüm (ana eşik + duyarlılık) -> docs/olcum.md
+ruby uygulama.rb olc             # data/kararlar.json ile 5 koşulu ölçüm (ana eşik, duyarlılık, #10) -> docs/olcum.md
 ruby uygulama.rb olc --canli     # kararları modele yeniden sor (data/kararlar.json güncellenir)
 ruby uygulama.rb grafik          # Mermaid bağımlılık grafiği -> docs/grafik.md
 ruby uygulama.rb --sahte         # anahtarsız demo yedeği, ekranda "SAHTE MODEL" yazar
@@ -54,7 +67,7 @@ ruby uygulama.rb --sahte         # anahtarsız demo yedeği, ekranda "SAHTE MODE
 rake test                        # ya da: ruby -Itest -e 'Dir["test/**/*_test.rb"].each { require_relative it }'
 ```
 
-Ruby 3.4.11 (`.ruby-version`) yeterli. Gem bağımlılığı yok. Program anahtarı yalnızca ortam değişkeninden okuyor. Anahtar yoksa Türkçe bir mesajla 1 koduyla çıkıyor. `olc` ve `grafik` önce `data/kararlar.json` dosyasına bakıyor. Dosya varsa anahtar istemeden aynı kararlarla çalışıyorlar.
+Ruby 3.4.11 (`.ruby-version`) yeterli, gem bağımlılığı yok. Program anahtarı yalnızca ortam değişkeninden okuyor. Anahtar yoksa Türkçe bir mesajla 1 koduyla çıkıyor. `olc` ve `grafik` önce `data/kararlar.json` dosyasına bakıyor. Dosya varsa anahtar istemeden aynı kararlarla çalışıyorlar.
 
 İsteğe bağlı değişkenler: `DECISION_MODEL`, `MIN_CONFIDENCE` (ana eşik, varsayılan 0.5), `NO_COLOR`.
 
@@ -67,9 +80,19 @@ Ruby 3.4.11 (`.ruby-version`) yeterli. Gem bağımlılığı yok. Program anahta
 - **Simülasyon sabitleri varsayım.** Ağ atlaması (log-normal, ortanca 3 ms), modül içi iş (ortanca 1,5 ms), ₺ maliyetleri, nöbet saatleri ve release treni aralığı `data/maliyet.yml` dosyasında duruyor, her birinin yanında gerekçesi yazıyor. Bunları hiçbir sistemden ölçmedim.
 - **"Bağımsız" tanımı bir model varsayımı.** Tanım aşağıdaki "Ekip sınırı ve birleştirme kuralı" bölümünde. Gerçek bir şirkette ekipler ortak bir servisi tren olmadan da koordine edebilir. Model bu durumu en kötü haliyle (ortak release treni) sayıyor.
 - **Kararları tek bir modelle, tek seferde aldım.** Jev (OpenRouter) ile ölçmedim. Aynı kartı tekrar sorup kararların kararlılığını da ölçmedim.
-- **İkincil ilkeyi (#10 Ön eylem, toplu çağrı API'si) eklemedim.** sepet → stok gibi sohbetli kenarlarda atlama sayısını azaltabilirdi.
+- **#10 Ön eylemi sonradan ekledim ve hedefe yine ulaşmadım.** Toplu ön-yükleme 0,40 topolojisinde p95'i 62 ms'ye indiriyor, Önce-A'nın 39,5 ms'sine yaklaşmıyor. Toplu API'nin geliştirme ve bakım maliyetini modellemedim.
 
 ---
+
+## Sonuç ne diyor
+
+**Ana eşikte (0,50) TRIZ çözümü topolojiyi değiştirmedi. Sonra, Önce-A ile birebir aynı çıktı.** Model 12 modülün hiçbirinde "ayrı servis" önermedi. Bu seçeneğe verdiği en yüksek olasılık %14 (raporlama). Dört modülde (sepet %47, odeme %45, kampanya %43, siparis %49) "birleştir" dedi, ama dördü de 0,50'nin altında kaldı. Arama (%42) ve kargo (%47) için "modülde kalsın" kararı da eşiğin altında. Program bu altı modülü "⚠ insan mimar incelemeli" diye işaretledi.
+
+**Eşik, koşulda ayırmanın ayar düğmesi.** 4 seçenekte rastgele taban %25. Birleştir kararları bu tabanın üstünde, ama ikinci seçenekle aralarındaki fark küçük. Sepette birleştir %47, modülde kalsın %40. Eşiği düşürürsen daha az emin kararları da uygulamış olursun. 0,40'ta sepet + odeme + kampanya (Sepet-Odeme ekibi) ve siparis + stok (Lojistik ekibi) monolitten iki birim olarak çıkıyor. Bağımsız dağıtım %0'dan %40'a çıkıyor, ortalama bekleme 83 saatten 50 saate iniyor. Bedeli de var: p95 gecikme 39,5 ms'den 94 ms'ye, işletim maliyeti 46.800 ₺'den 80.400 ₺'ye çıkıyor. 0,30 eşiği 0,40 ile aynı sonucu veriyor, çünkü en düşük karar olasılığı %42.
+
+Duyarlılık noktası da şartnamenin hedefini tutturmuyor. Önce-B'nin bağımsız dağıtımının (%95) yarısından azını alıyor (%40). p95 gecikmeyi de Önce-A'ya (39,5 ms) değil Önce-B'ye (127 ms) yaklaştırıyor (94 ms). Ölçümden önce belirlediğimiz ekip içi birleştirme kuralı bunun bir parçası. Sepet istek başına 6 kez stok'u çağırıyor, ama stok Lojistik ekibinde. Kural sepeti kendi ekibiyle (odeme, kampanya), stok'u siparis ile birleştiriyor. Böylece en sohbetli kenar (sepet → stok) ve katalog → stok, kampanya → katalog çağrıları birim sınırını geçiyor. İstek başına ağ atlaması 4,46'ya çıkıyor (Önce-B'de 6,54). Conway yasasına uymanın bedeli bu tabloda görünüyor.
+
+**İkinci TRIZ müdahalesi: #10 Ön eylem (sonuçlar görüldükten sonra eklendi).** Bu müdahaleyi 0,40 duyarlılık sonucunu gördükten sonra ekledim. Ana sonucun parçası değil. 0,40 topolojisini, aynı kararları ve aynı tohumları kullanıyor. Kural şu: ekip sınırını geçen, istek başına en az 3 çağrı yapan ve birim sınırını aşan bir kenarın çağrıları tek bir toplu (batch) ön-yükleme isteğine iniyor. Bu istek 1 ağ atlaması, 1 serileştirme ve öğe başına 0,2 ms yük payı ödüyor (`data/maliyet.yml`: `toplu_cagri_esigi`, `toplu_cagri_yuk_ms`). Hedef modül her öğe için işini yine yapıyor. Bu topolojide üç kenar toplu ön-yüklemeye iniyor: sepet → stok (6), sepet → katalog (3), kampanya → katalog (3). Sonuç: p95 94,1 ms'den 62,2 ms'ye, istek başına ağ atlaması 4,46'dan 2,76'ya iniyor. Dağıtım metrikleri ve ₺/ay değişmiyor, çünkü birimler aynı kalıyor. p95 yine Önce-A'nın (39,5 ms) üstünde. Toplu API'yi yazmanın ve bakımının maliyeti modelde yok.
 
 ## Bağımlılık grafiği
 

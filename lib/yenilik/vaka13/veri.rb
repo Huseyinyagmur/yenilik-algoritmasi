@@ -27,7 +27,8 @@ module Yenilik
                           :modul_islem_ortanca_ms, :modul_islem_sigma, :ag_ortanca_ms, :ag_sigma,
                           :serilestirme_ms, :release_treni_araligi_saat, :bagimsiz_dagitim_hatti_saat,
                           :sema_degisikligi_orani, :birim_sabit_aylik_tl, :modul_basi_aylik_tl,
-                          :birim_isletim_saati_ay, :isletim_saati_ucreti_tl)
+                          :birim_isletim_saati_ay, :isletim_saati_ucreti_tl,
+                          :toplu_cagri_esigi, :toplu_cagri_yuk_ms)
 
     Vaka = Data.define(:platform, :moduller, :cagrilar, :uc_noktalar, :soru, :yonerge, :secenekler, :maliyet) do
       def modul(ad) = moduller.fetch(ad)
@@ -77,7 +78,8 @@ module Yenilik
         ag_ortanca_ms: 3.0, ag_sigma: 0.6, serilestirme_ms: 0.4,
         release_treni_araligi_saat: 168.0, bagimsiz_dagitim_hatti_saat: 1.0, sema_degisikligi_orani: 0.10,
         birim_sabit_aylik_tl: 6000.0, modul_basi_aylik_tl: 2500.0,
-        birim_isletim_saati_ay: 12.0, isletim_saati_ucreti_tl: 900.0
+        birim_isletim_saati_ay: 12.0, isletim_saati_ucreti_tl: 900.0,
+        toplu_cagri_esigi: 3, toplu_cagri_yuk_ms: 0.2
       }.freeze
 
       module_function
@@ -184,8 +186,11 @@ module Yenilik
           modul_islem_sigma: sayi(islem.fetch(:sigma) { nil }, v.fetch(:modul_islem_sigma)),
           ag_ortanca_ms: sayi(ag.fetch(:ortanca) { nil }, v.fetch(:ag_ortanca_ms)),
           ag_sigma: sayi(ag.fetch(:sigma) { nil }, v.fetch(:ag_sigma)),
+          toplu_cagri_esigi: Integer(ham.fetch(:toplu_cagri_esigi) { v.fetch(:toplu_cagri_esigi) }, exception: false) ||
+                             v.fetch(:toplu_cagri_esigi),
           **%i[serilestirme_ms release_treni_araligi_saat bagimsiz_dagitim_hatti_saat sema_degisikligi_orani
-               birim_sabit_aylik_tl modul_basi_aylik_tl birim_isletim_saati_ay isletim_saati_ucreti_tl]
+               birim_sabit_aylik_tl modul_basi_aylik_tl birim_isletim_saati_ay isletim_saati_ucreti_tl
+               toplu_cagri_yuk_ms]
             .to_h { [_1, sayi(ham.fetch(_1) { nil }, v.fetch(_1))] }
         )
       end
