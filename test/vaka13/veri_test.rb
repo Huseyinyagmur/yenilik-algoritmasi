@@ -70,3 +70,23 @@ class Vaka13VeriTest < Minitest::Test
     end
   end
 end
+
+class Vaka13KuralTest < Minitest::Test
+  KOK = File.expand_path("../..", __dir__)
+
+  def kaynaklar = Dir[File.join(KOK, "lib/**/*.rb")] + [File.join(KOK, "uygulama.rb"), File.join(KOK, "yenilik.rb")]
+
+  # Rastgelelik yalnızca tohumlu simülasyonda; kararlar asla rastgele değil.
+  def test_rastgelelik_yalnizca_simulasyonda
+    ihlaller = kaynaklar.reject { _1.end_with?("vaka13/simulasyon.rb") }
+                        .select { File.read(_1).match?(/\bRandom\b|\brand\b|\.shuffle\b|\.sample\b/) }
+    assert_empty ihlaller
+  end
+
+  def test_yasakli_kaliplar_yok
+    desen = /method_missing|OpenStruct|YAML\.load\b|YAML\.load_file|\.to_i\b|refine\s/
+    ihlaller = Dir[File.join(KOK, "lib/yenilik/vaka13/**/*.rb")].select { File.read(_1).match?(desen) }
+    assert_empty ihlaller
+    assert(kaynaklar.all? { File.read(_1).include?("# frozen_string_literal: true") })
+  end
+end
