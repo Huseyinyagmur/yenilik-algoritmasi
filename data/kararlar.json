@@ -1,0 +1,164 @@
+{
+  "kisa_ad": "Gemini Decision",
+  "saglayici": "Google Gemini Decisions API",
+  "model": "gemini-decision-1",
+  "tarih": "2026-12-11T09:24:34+03:00",
+  "kararlar": [
+    {
+      "modul": "katalog",
+      "durum": "karar",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.06740241992526907,
+        "modulde_kalsin": 0.5721147049320358,
+        "birlestir": 0.2965913055480483,
+        "hicbiri": 0.06389156959464676
+      },
+      "ms": 707,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "arama",
+      "durum": "dusuk_guven",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.11729888410443016,
+        "modulde_kalsin": 0.4215948941113638,
+        "birlestir": 0.40169060559752207,
+        "hicbiri": 0.05941561618668393
+      },
+      "ms": 668,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "yorum",
+      "durum": "karar",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.05267710932477136,
+        "modulde_kalsin": 0.5613915675410612,
+        "birlestir": 0.3245765158629515,
+        "hicbiri": 0.06135480727121597
+      },
+      "ms": 489,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "sepet",
+      "durum": "dusuk_guven",
+      "secim": "birlestir",
+      "olasiliklar": {
+        "ayri_servis": 0.08383665412386587,
+        "modulde_kalsin": 0.4016572138638871,
+        "birlestir": 0.4652573776416642,
+        "hicbiri": 0.0492487543705828
+      },
+      "ms": 556,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "odeme",
+      "durum": "dusuk_guven",
+      "secim": "birlestir",
+      "olasiliklar": {
+        "ayri_servis": 0.07594341843033774,
+        "modulde_kalsin": 0.3913478602581269,
+        "birlestir": 0.4483950776289946,
+        "hicbiri": 0.08431364368254078
+      },
+      "ms": 633,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "kampanya",
+      "durum": "dusuk_guven",
+      "secim": "birlestir",
+      "olasiliklar": {
+        "ayri_servis": 0.13130886234392697,
+        "modulde_kalsin": 0.3172358762491823,
+        "birlestir": 0.42783797242254723,
+        "hicbiri": 0.12361728898434333
+      },
+      "ms": 598,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "siparis",
+      "durum": "dusuk_guven",
+      "secim": "birlestir",
+      "olasiliklar": {
+        "ayri_servis": 0.08239970708413755,
+        "modulde_kalsin": 0.39693972596330374,
+        "birlestir": 0.4866478582170568,
+        "hicbiri": 0.03401270873550184
+      },
+      "ms": 557,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "stok",
+      "durum": "karar",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.05167218770137397,
+        "modulde_kalsin": 0.5451431569699591,
+        "birlestir": 0.31211927612889695,
+        "hicbiri": 0.09106537919976994
+      },
+      "ms": 569,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "kargo",
+      "durum": "dusuk_guven",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.056466889922816996,
+        "modulde_kalsin": 0.4677407674591969,
+        "birlestir": 0.44452450571683194,
+        "hicbiri": 0.03126783690115429
+      },
+      "ms": 568,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "kullanici",
+      "durum": "karar",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.06399863582678322,
+        "modulde_kalsin": 0.7657738449802165,
+        "birlestir": 0.09973805503153596,
+        "hicbiri": 0.07048946416146434
+      },
+      "ms": 602,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "bildirim",
+      "durum": "karar",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.07106446394009965,
+        "modulde_kalsin": 0.8202924639587358,
+        "birlestir": 0.0627181168221125,
+        "hicbiri": 0.045924955279052174
+      },
+      "ms": 570,
+      "surum": "gemini-decision-1"
+    },
+    {
+      "modul": "raporlama",
+      "durum": "karar",
+      "secim": "modulde_kalsin",
+      "olasiliklar": {
+        "ayri_servis": 0.1357237953755399,
+        "modulde_kalsin": 0.7213865196114788,
+        "birlestir": 0.08216048767841037,
+        "hicbiri": 0.060729197334570904
+      },
+      "ms": 540,
+      "surum": "gemini-decision-1"
+    }
+  ]
+}

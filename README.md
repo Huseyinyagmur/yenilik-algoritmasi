@@ -14,33 +14,39 @@ Hüseyin Mert Yağmur · YZM379 Ruby ve Modern Web Mimarisi · Dr. Nurettin Şen
 
 ## Öncesi / sonrası ölçüm (5 koşu, ortalama ± std)
 
-> **Yer tutucu.** Bu tabloyu gerçek karar modeliyle henüz ölçmedim. Geliştirme ortamında API anahtarı yoktu, ben de sahte modelin sayılarını buraya koymadım. Doldurmak için anahtarı kabuğunda tanımla, `ruby uygulama.rb olc` çalıştır ve `docs/olcum.md` içindeki tabloyu buraya yapıştır.
+| Metrik                                           | Önce-A (monolit) | Önce-B (naif mikroservis) | Sonra eşik 0,50 (ana) | Sonra eşik 0,40 (duyarlılık) | Sonra eşik 0,30 (duyarlılık) |
+|--------------------------------------------------|------------------|---------------------------|-----------------------|------------------------------|------------------------------|
+| Bağımsız dağıtılabilen değişiklik (%)            | 0,0 ± 0,0        | 94,6 ± 1,1                | 0,0 ± 0,0             | 40,1 ± 4,3                   | 40,1 ± 4,3                   |
+| Değişiklik başına yeniden dağıtılan modül (adet) | 12,00 ± 0,00     | 1,09 ± 0,02               | 12,00 ± 0,00          | 5,43 ± 0,18                  | 5,43 ± 0,18                  |
+| Ortalama dağıtım bekleme (sa)                    | 83,0 ± 1,8       | 4,6 ± 1,1                 | 83,0 ± 1,8            | 50,3 ± 2,8                   | 50,3 ± 2,8                   |
+| p50 gecikme (ms)                                 | 7,9 ± 0,1        | 22,4 ± 0,1                | 7,9 ± 0,1             | 19,0 ± 0,1                   | 19,0 ± 0,1                   |
+| p95 gecikme (ms)                                 | 39,5 ± 0,3       | 127,2 ± 2,0               | 39,5 ± 0,3            | 94,1 ± 0,3                   | 94,1 ± 0,3                   |
+| İstek başına ağ atlaması (adet)                  | 0,00 ± 0,00      | 6,54 ± 0,03               | 0,00 ± 0,00           | 4,46 ± 0,01                  | 4,46 ± 0,01                  |
+| Dağıtım birimi / servis (adet)                   | 1 ± 0            | 12 ± 0                    | 1 ± 0                 | 3 ± 0                        | 3 ± 0                        |
+| İşletim maliyeti (₺/ay)                          | 46.800 ± 0       | 231.600 ± 0               | 46.800 ± 0            | 80.400 ± 0                   | 80.400 ± 0                   |
+| Gemini Decision karar süresi (ms, ort. / maks.)  | —                | —                         | 588 / 707             | 588 / 707                    | 588 / 707                    |
 
-| Metrik | Önce-A (monolit) | Önce-B (naif mikroservis) | Sonra (Jev + TRIZ) |
-|---|---|---|---|
-| Bağımsız dağıtılabilen değişiklik (%) | … | … | … |
-| Değişiklik başına yeniden dağıtılan modül (adet) | … | … | … |
-| Ortalama dağıtım bekleme (sa) | … | … | … |
-| p50 gecikme (ms) | … | … | … |
-| p95 gecikme (ms) | … | … | … |
-| İstek başına ağ atlaması (adet) | … | … | … |
-| Dağıtım birimi / servis (adet) | … | … | … |
-| İşletim maliyeti (₺/ay) | … | … | … |
-| Jev karar süresi (ms, ort. / maks.) | — | — | … |
+- **Karar modeli:** Google Gemini Decision 1 (`gemini-decision-1`, Gemini Decisions API, `DECISION_PROVIDER=gemini`). Kararları 11 Aralık 2026 09:24'te aldım, hepsi `data/kararlar.json` dosyasında. Gemini yanıtı sürüm alanı döndürmüyor, o yüzden tabloya istenen model kimliğini yazdım. Tablo `ruby uygulama.rb olc` çıktısından geliyor, `docs/olcum.md` dosyasında tam hali var.
+- **Ana sonuç eşik 0,50 sütunu.** `MIN_CONFIDENCE` eşiğini ölçümden önce 0,50 olarak belirledim. En yüksek olasılığı bu eşiğin altında kalan kararı program uygulamıyor (fail-closed), modülü monolitte bırakıyor.
+- **0,40 ve 0,30 sütunları duyarlılık analizi.** Bu iki sütunu ana sonucu gördükten sonra ekledim. Aynı kararları ve aynı olasılıkları kullanıyorlar, modele yeniden sormadım. Ana sonucun yerine geçmiyorlar.
+- Koşu tohumları: 1301, 1302, 1303, 1304, 1305 (`data/maliyet.yml`). Her koşu 10 000 istek ve 4 haftalık değişiklik akışı simüle ediyor. Her sütun aynı tohumları kullanıyor.
+- Ortam: ruby 3.4.11 (2026-09-23 revision 592f1ffdb3) +PRISM [x64-mingw-ucrt], Windows 11, 20 çekirdek. Ölçüm 1 saniyenin altında bitiyor.
 
-- Karar modeli ve sürümü: … (`olc` çıktısı sağlayıcıyı ve model sürümünü yazar; Jev tarihli sürüm döndürür, Gemini yanıtında sürüm alanı yok)
-- Koşu tohumları: 1301, 1302, 1303, 1304, 1305 (`data/maliyet.yml`). Her koşu 10 000 istek ve 4 haftalık değişiklik akışı simüle eder.
-- Ortam: ruby 3.4.11 (2026-09-23 revision 592f1ffdb3) +PRISM [x64-mingw-ucrt], Windows 11, 20 çekirdek. Ölçüm bu makinede 1 saniyenin altında bitiyor.
+### Sonuç ne diyor
+
+**Ana eşikte (0,50) TRIZ çözümü topolojiyi değiştirmedi. Sonra, Önce-A ile birebir aynı çıktı.** Model 12 modülün hiçbirinde "ayrı servis" önermedi. Bu seçeneğe verdiği en yüksek olasılık %14 (raporlama). Dört modülde (sepet %47, odeme %45, kampanya %43, siparis %49) "birleştir" dedi, ama dördü de 0,50'nin altında kaldı. Arama (%42) ve kargo (%47) için "modülde kalsın" kararı da eşiğin altında. Program bu altı modülü "⚠ insan mimar incelemeli" diye işaretledi.
+
+**Eşik, koşulda ayırmanın ayar düğmesi.** 4 seçenekte rastgele taban %25. Birleştir kararları bu tabanın üstünde, ama ikinci seçenekle aralarındaki fark küçük. Sepette birleştir %47, modülde kalsın %40. Eşiği düşürürsen daha az emin kararları da uygulamış olursun. 0,40'ta sepet + odeme + kampanya (Sepet-Odeme ekibi) ve siparis + stok (Lojistik ekibi) monolitten iki birim olarak çıkıyor. Bağımsız dağıtım %0'dan %40'a çıkıyor, ortalama bekleme 83 saatten 50 saate iniyor. Bedeli de var: p95 gecikme 39,5 ms'den 94 ms'ye, işletim maliyeti 46.800 ₺'den 80.400 ₺'ye çıkıyor. 0,30 eşiği 0,40 ile aynı sonucu veriyor, çünkü en düşük karar olasılığı %42.
+
+Duyarlılık noktası da şartnamenin hedefini tutturmuyor. Önce-B'nin bağımsız dağıtımının (%95) yarısından azını alıyor (%40). p95 gecikmeyi de Önce-A'ya (39,5 ms) değil Önce-B'ye (127 ms) yaklaştırıyor (94 ms). Ölçümden önce belirlediğimiz ekip içi birleştirme kuralı bunun bir parçası. Sepet istek başına 6 kez stok'u çağırıyor, ama stok Lojistik ekibinde. Kural sepeti kendi ekibiyle (odeme, kampanya), stok'u siparis ile birleştiriyor. Böylece en sohbetli kenar (sepet → stok) ve katalog → stok, kampanya → katalog çağrıları birim sınırını geçiyor. İstek başına ağ atlaması 4,46'ya çıkıyor (Önce-B'de 6,54). Conway yasasına uymanın bedeli bu tabloda görünüyor.
 
 ## Çalıştırma
 
-```bash
-export GEMINI_API_KEY=...            # PowerShell: $env:GEMINI_API_KEY = "..."   (varsayılan: Gemini Decision 1)
-# ya da Jev:
-export DECISION_PROVIDER=openrouter OPENROUTER_API_KEY=...   # model: typesafe/jev-1.14
+Anahtarı kendi kabuğunda ortam değişkeni olarak tanımla: Gemini için `GEMINI_API_KEY` (varsayılan sağlayıcı), Jev için `DECISION_PROVIDER=openrouter` ve `OPENROUTER_API_KEY` (model `typesafe/jev-1.14`). Anahtarı bir dosyaya ya da bu repoya yazma.
 
+```bash
 ruby uygulama.rb                 # demo: vaka kartı, bağımlılık grafiği, mimar oyunu (canlı ms), karar raporu, özet tablo
-ruby uygulama.rb olc             # 5 koşulu ölçüm, Markdown tablo -> docs/olcum.md
+ruby uygulama.rb olc             # data/kararlar.json ile 5 koşulu ölçüm (ana eşik + duyarlılık) -> docs/olcum.md
 ruby uygulama.rb olc --canli     # kararları modele yeniden sor (data/kararlar.json güncellenir)
 ruby uygulama.rb grafik          # Mermaid bağımlılık grafiği -> docs/grafik.md
 ruby uygulama.rb --sahte         # anahtarsız demo yedeği, ekranda "SAHTE MODEL" yazar
@@ -48,24 +54,26 @@ ruby uygulama.rb --sahte         # anahtarsız demo yedeği, ekranda "SAHTE MODE
 rake test                        # ya da: ruby -Itest -e 'Dir["test/**/*_test.rb"].each { require_relative it }'
 ```
 
-Ruby 3.4.11 (`.ruby-version`) yeterli. Gem bağımlılığı yok. Anahtar yalnızca ortam değişkeninden okunur, koda ve dosyaya girmez. Anahtar yoksa program Türkçe bir mesajla 1 koduyla çıkar. `olc` önce `data/kararlar.json` dosyasına bakar. Dosya varsa anahtar istemeden aynı kararlarla ölçer.
+Ruby 3.4.11 (`.ruby-version`) yeterli. Gem bağımlılığı yok. Program anahtarı yalnızca ortam değişkeninden okuyor. Anahtar yoksa Türkçe bir mesajla 1 koduyla çıkıyor. `olc` ve `grafik` önce `data/kararlar.json` dosyasına bakıyor. Dosya varsa anahtar istemeden aynı kararlarla çalışıyorlar.
 
-İsteğe bağlı değişkenler: `DECISION_MODEL`, `MIN_CONFIDENCE` (varsayılan 0.5, altında kalan karar uygulanmaz), `NO_COLOR`.
+İsteğe bağlı değişkenler: `DECISION_MODEL`, `MIN_CONFIDENCE` (ana eşik, varsayılan 0.5), `NO_COLOR`.
 
 ## Yapamadıklarım
 
-- **Gerçek ölçüm tablosu yok.** Geliştirme ortamında anahtar bulunmadığı için Jev/Gemini kararlarını alamadım. Tablo ve karar raporu yer tutucu olarak duruyor.
+- **Ana eşikte (0,50) TRIZ çözümü topolojiyi değiştirmedi.** Sonra, Önce-A ile aynı: tek monolit, %0 bağımsız dağıtım. Karar modeli birleştir kararlarını eşiğin üstünde verecek kadar emin değildi.
+- **Model hiçbir modülde "ayrı servis" önermedi.** Koşulda ayırmanın "sık değişen ve gevşek bağlı modülü ayrı servise çıkar" yarısını bu veride hiç uygulayamadım. En yüksek ayrı servis olasılığı %14 (raporlama, haftada 8 değişiklik).
+- **Duyarlılık noktası (0,40) hedefe ulaşmıyor.** Bağımsız dağıtımın %40'ını alıyor ama p95 gecikmeyi 94 ms'ye çıkarıyor. 0,40 ve 0,30 eşiklerini sonucu gördükten sonra seçtim, ana sonuç olarak sunmuyorum.
+- **Gerçek bir kod tabanını taramadım.** Modüller, ekipler, çağrı grafiği ve çağrı izleri kurgusal (`data/`). Çağrıları sıralı kabul ettim. Paralel çağrı, önbellek, ağ geçidi atlaması ve veritabanı süresi modelde yok.
 - **Simülasyon sabitleri varsayım.** Ağ atlaması (log-normal, ortanca 3 ms), modül içi iş (ortanca 1,5 ms), ₺ maliyetleri, nöbet saatleri ve release treni aralığı `data/maliyet.yml` dosyasında duruyor, her birinin yanında gerekçesi yazıyor. Bunları hiçbir sistemden ölçmedim.
-- **Gerçek bir Rails kod tabanını taramadım.** Modüller, çağrı grafiği ve çağrı izleri kurgusal. Çağrıları sıralı kabul ettim. Paralel çağrı, önbellek, ağ geçidi atlaması ve veritabanı süresi modelde yok.
-- **"Bağımsız" tanımı bir model varsayımı.** Ekip sınırı tanımı ve birleştirme kuralı aşağıda, "Ekip sınırı ve birleştirme kuralı" bölümünde. Gerçek bir şirkette ekipler ortak servisi tren olmadan da koordine edebilir. Model bu durumu en kötü haliyle (ortak release treni) sayıyor.
-- **İkincil ilke (#10 Ön eylem, toplu çağrı API'si) eklemedim.**
-- Jev'in Hiçbiri dediği ya da emin olmadığı modüller gerçek ölçümden sonra karar raporunda ⚠ ile görünecek. Program bu modülleri monolitte bırakıyor.
+- **"Bağımsız" tanımı bir model varsayımı.** Tanım aşağıdaki "Ekip sınırı ve birleştirme kuralı" bölümünde. Gerçek bir şirkette ekipler ortak bir servisi tren olmadan da koordine edebilir. Model bu durumu en kötü haliyle (ortak release treni) sayıyor.
+- **Kararları tek bir modelle, tek seferde aldım.** Jev (OpenRouter) ile ölçmedim. Aynı kartı tekrar sorup kararların kararlılığını da ölçmedim.
+- **İkincil ilkeyi (#10 Ön eylem, toplu çağrı API'si) eklemedim.** sepet → stok gibi sohbetli kenarlarda atlama sayısını azaltabilirdi.
 
 ---
 
 ## Bağımlılık grafiği
 
-Dağıtım birimi sınırını geçen her çağrıyı kesikli okla çizdim, çünkü o çağrı bir ağ atlamasına dönüşüyor. Okların üzerindeki sayı istek başına çağrı adedini gösteriyor. Sonra grafiğini `ruby uygulama.rb grafik` komutu, `data/kararlar.json` oluştuktan sonra `docs/grafik.md` dosyasına yazıyor.
+Dağıtım birimi sınırını geçen her çağrıyı kesikli okla çizdim, çünkü o çağrı bir ağ atlamasına dönüşüyor. Okların üzerindeki sayı istek başına çağrı adedini gösteriyor. `ruby uygulama.rb grafik` komutu önce grafiğini ve her eşik için sonra grafiğini `docs/grafik.md` dosyasına yazıyor.
 
 ### Önce-A: monolit (1 dağıtım birimi)
 
@@ -113,13 +121,97 @@ flowchart LR
   classDef inceleme fill:#fef3c7,stroke:#b45309,stroke-width:2px
 ```
 
-### Sonra: Jev + TRIZ
+### Sonra, eşik 0,50 (ana sonuç)
 
-> Yer tutucu: `ruby uygulama.rb olc` ve ardından `ruby uygulama.rb grafik` çalıştırınca `docs/grafik.md` dosyasında oluşuyor.
+Ana eşikte hiçbir karar uygulanmadığı için Sonra grafiği Önce-A ile aynı: tek monolit. Grafiğin tamamı `docs/grafik.md` dosyasında.
 
-## Jev'in modül bazlı karar raporu
+### Sonra, eşik 0,40 (duyarlılık analizi, 3 dağıtım birimi)
 
-> Yer tutucu: `docs/olcum.md` içindeki "Modül bazlı karar raporu" tablosunu buraya yapıştır.
+0,30 eşiği aynı topolojiyi veriyor. Yeşil birimler #5 Birleştirme ile monolitten çıkan birimler. Sarı düğümler ana eşikte insan incelemesine düşen modüller.
+
+```mermaid
+flowchart LR
+  subgraph monolit_birim["monolit (monolit)"]
+    katalog["katalog<br/>Vitrin · 6/hf"]:::monolit
+    arama["arama<br/>Vitrin · 9/hf"]:::inceleme
+    yorum["yorum<br/>Vitrin · 3/hf"]:::monolit
+    kargo["kargo<br/>Lojistik · 3/hf"]:::inceleme
+    kullanici["kullanici<br/>Platform · 2/hf"]:::monolit
+    bildirim["bildirim<br/>Platform · 6/hf"]:::monolit
+    raporlama["raporlama<br/>Platform · 8/hf"]:::monolit
+  end
+  subgraph sepet_odeme_kampanya_birim["sepet+odeme+kampanya (birlesik)"]
+    sepet["sepet<br/>Sepet-Odeme · 7/hf"]:::inceleme
+    odeme["odeme<br/>Sepet-Odeme · 4/hf"]:::inceleme
+    kampanya["kampanya<br/>Sepet-Odeme · 12/hf"]:::inceleme
+  end
+  subgraph siparis_stok_birim["siparis+stok (birlesik)"]
+    siparis["siparis<br/>Lojistik · 5/hf"]:::inceleme
+    stok["stok<br/>Lojistik · 4/hf"]:::birlesik
+  end
+  sepet -.->|6| stok
+  sepet -->|5| kampanya
+  sepet -.->|3| katalog
+  sepet -.->|1| kullanici
+  kampanya -.->|3| katalog
+  katalog -.->|2| stok
+  katalog -.->|1| kampanya
+  katalog -->|1| yorum
+  arama -->|1| katalog
+  odeme -->|2| sepet
+  odeme -->|2| kampanya
+  odeme -.->|1| kullanici
+  odeme -.->|1| siparis
+  siparis -->|3| stok
+  siparis -.->|2| kargo
+  siparis -.->|1| bildirim
+  siparis -.->|1| kullanici
+  kargo -->|1| bildirim
+  yorum -->|1| kullanici
+  yorum -.->|1| siparis
+  raporlama -.->|1| siparis
+  raporlama -.->|1| odeme
+  classDef monolit fill:#eceff1,stroke:#546e7a
+  classDef servis fill:#dbeafe,stroke:#1d4ed8
+  classDef birlesik fill:#dcfce7,stroke:#15803d
+  classDef inceleme fill:#fef3c7,stroke:#b45309,stroke-width:2px
+```
+
+## Gemini Decision'ın modül bazlı karar raporu
+
+Ana eşik (0,50) ile uygulanan kararlar. ms sütunu her kararın `CLOCK_MONOTONIC` ile ölçülen süresi (ortalama 588 ms, en yavaş 707 ms, katalog).
+
+| Modül     | Ekip        | Değ./hf | Gemini Decision kararı | Dağıtım birimi | ms  | Not                                                                |
+|-----------|-------------|---------|------------------------|----------------|-----|--------------------------------------------------------------------|
+| katalog   | Vitrin      | 6       | modülde kalsın (%57)   | monolit        | 707 |                                                                    |
+| arama     | Vitrin      | 9       | modülde kalsın (%42)   | monolit        | 668 | ⚠ Gemini Decision emin değil (düşük güven), insan mimar incelemeli |
+| yorum     | Vitrin      | 3       | modülde kalsın (%56)   | monolit        | 489 |                                                                    |
+| sepet     | Sepet-Odeme | 7       | birleştir (%47)        | monolit        | 556 | ⚠ Gemini Decision emin değil (düşük güven), insan mimar incelemeli |
+| odeme     | Sepet-Odeme | 4       | birleştir (%45)        | monolit        | 633 | ⚠ Gemini Decision emin değil (düşük güven), insan mimar incelemeli |
+| kampanya  | Sepet-Odeme | 12      | birleştir (%43)        | monolit        | 598 | ⚠ Gemini Decision emin değil (düşük güven), insan mimar incelemeli |
+| siparis   | Lojistik    | 5       | birleştir (%49)        | monolit        | 557 | ⚠ Gemini Decision emin değil (düşük güven), insan mimar incelemeli |
+| stok      | Lojistik    | 4       | modülde kalsın (%55)   | monolit        | 569 |                                                                    |
+| kargo     | Lojistik    | 3       | modülde kalsın (%47)   | monolit        | 568 | ⚠ Gemini Decision emin değil (düşük güven), insan mimar incelemeli |
+| kullanici | Platform    | 2       | modülde kalsın (%77)   | monolit        | 602 |                                                                    |
+| bildirim  | Platform    | 6       | modülde kalsın (%82)   | monolit        | 570 |                                                                    |
+| raporlama | Platform    | 8       | modülde kalsın (%72)   | monolit        | 540 |                                                                    |
+
+Eşik başına dağıtım birimi (0,40 ve 0,30 duyarlılık analizi):
+
+| Modül     | Model kararı         | Sonra eşik 0,50 (ana) | Sonra eşik 0,40 (duyarlılık) | Sonra eşik 0,30 (duyarlılık) |
+|-----------|----------------------|-----------------------|------------------------------|------------------------------|
+| katalog   | modülde kalsın (%57) | monolit               | monolit                      | monolit                      |
+| arama     | modülde kalsın (%42) | monolit               | monolit                      | monolit                      |
+| yorum     | modülde kalsın (%56) | monolit               | monolit                      | monolit                      |
+| sepet     | birleştir (%47)      | monolit               | sepet+odeme+kampanya         | sepet+odeme+kampanya         |
+| odeme     | birleştir (%45)      | monolit               | sepet+odeme+kampanya         | sepet+odeme+kampanya         |
+| kampanya  | birleştir (%43)      | monolit               | sepet+odeme+kampanya         | sepet+odeme+kampanya         |
+| siparis   | birleştir (%49)      | monolit               | siparis+stok                 | siparis+stok                 |
+| stok      | modülde kalsın (%55) | monolit               | siparis+stok                 | siparis+stok                 |
+| kargo     | modülde kalsın (%47) | monolit               | monolit                      | monolit                      |
+| kullanici | modülde kalsın (%77) | monolit               | monolit                      | monolit                      |
+| bildirim  | modülde kalsın (%82) | monolit               | monolit                      | monolit                      |
+| raporlama | modülde kalsın (%72) | monolit               | monolit                      | monolit                      |
 
 ## Nasıl çalışıyor
 
@@ -128,7 +220,7 @@ flowchart LR
 3. **TRIZ uygulaması (`topoloji.rb`).**
    - *ayrı servis*: modül kendi servisine çıkar (koşulda ayırma).
    - *modülde kalsın*: modül, modüler monolit çekirdeğinde kalır.
-   - *birleştir* (#5): modül, birleştirme komşusuyla aynı birime girer. Komşuyu aşağıdaki kurala göre kod seçiyor. Komşu nereye gidiyorsa birleşen modül de oraya gidiyor. Karşılıklı birleştir diyen modüller kendi birleşik servisini kuruyor.
+   - *birleştir* (#5): başlangıç monolit. Modül, birleştirme komşusuyla birlikte monolitten tek bir dağıtım birimi olarak çıkıyor, komşu "modülde kalsın" demiş olsa bile. Komşuyu aşağıdaki kurala göre kod seçiyor. Aynı komşuyu seçen ya da birbirini seçen modüller aynı birimde buluşuyor (0,40'ta sepet, odeme ve kampanya). Komşu "ayrı servis" demişse modül o servise katılıyor. Komşunun kararı insan incelemesine düşmüşse (Hiçbiri, düşük güven ya da red) program o modülü taşımıyor, birleşim de uygulanmıyor ve raporda işaretleniyor.
    - *Hiçbiri*, güven `MIN_CONFIDENCE` altında ya da red: program karar uydurmuyor, modülü monolitte bırakıyor ve "⚠ insan mimar incelemeli" diye işaretliyor.
 4. **Simülasyon (`simulasyon.rb`).** Her istek için uç noktanın çağrı izini yürütüyorum. Aynı birim içindeki çağrı 5 µs sürüyor. Birim sınırını geçen çağrı log-normal bir ağ atlaması artı serileştirme süresi ekliyor. Değişiklikleri modül başına Poisson(λ = haftalık değişiklik) ile üretiyorum. Değişikliklerin %10'u paylaşılan tablonun şemasına dokunuyor ve o tabloyu kullanan birimleri de yeniden dağıtıyor. Bağımsız olmayan değişiklik bir sonraki release trenini bekliyor. Üç yapılandırma her tohumda aynı rastgele sayı dizisini tüketiyor, böylece karşılaştırma eşleştirilmiş oluyor. Rastgeleliği yalnızca burada ve yalnızca `Random.new(tohum)` ile kullanıyorum. Kararlar her zaman modelden geliyor.
 5. **Oyun.** Her modülde sen 1–4 arasında tahmin ediyorsun, model de aynı anda arka plandaki bir `Thread` içinde karar veriyor. Karnede modelin olasılıkları, senin seçimin ve cezan görünüyor. Ceza farka göre `case/when` ve Range ile hesaplanıyor. Fark, modelin 1. tercihinin olasılığından senin seçiminin olasılığını çıkarınca bulunuyor: 0 → 0 ceza, 0,10'un altı → 1, 0,50'nin altı → 2, daha fazlası → 5. Örnek:

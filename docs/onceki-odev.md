@@ -25,29 +25,21 @@ Gereksinimler:
 ### Birincil yol: Google Gemini Decision (ücretsiz katman)
 1. https://aistudio.google.com/apikey adresinde Google hesabınla giriş yap ve bir API anahtarı oluştur. Ücretsiz katman için faturalandırma (billing) kurman gerekmez; Google dokümanına göre billing yalnızca ücretli katmana geçmek içindir. AI Studio dışında oluşturulmuş ya da içe aktarılmış projelerde ücretsiz katman için proje doğrulaması istenebilir.
    Yeni anahtarlar `AQ.` ile, eski anahtarlar `AIza` ile başlar. Program formatı kontrol etmez, yalnızca anahtarın boş olmadığına bakar. Anahtar yalnızca `x-goog-api-key` başlığında gönderilir; URL'ye ve `Authorization: Bearer` başlığına konmaz.
-2. Anahtarı yalnızca terminal oturumunda tanımla ve programı çalıştır:
+2. Anahtarı yalnızca terminal oturumunda `GEMINI_API_KEY` ortam değişkeni olarak tanımla (bash/zsh ya da PowerShell) ve programı çalıştır:
 
 ```bash
-export GEMINI_API_KEY=...                # bash / zsh
-$env:GEMINI_API_KEY = "..."              # PowerShell
 ruby yenilik.rb
 ruby yenilik.rb --llm-olc                # + gerçek LLM süre ölçümü (varsayılan: gemini-3.5-flash-lite)
-```
-
-PowerShell'de anahtarı yazdırmadan doğru tanımlandığını kontrol etmek için:
-```powershell
-$env:GEMINI_API_KEY.StartsWith("AQ.") -or $env:GEMINI_API_KEY.StartsWith("AIza")   # True olmalı
 ```
 
 > **Ücretsiz katman ve veri kullanımı:** Google'ın Gemini API koşullarına göre ücretsiz (unpaid) kullanımda gönderdiğin içerik ve yanıtlar Google ürünlerini geliştirmek için kullanılabilir. İnsan değerlendiriciler bu içerikleri okuyabilir. Bu yüzden oyuna **hassas, gizli veya kişisel bilgi yazma.** Kaynak: [Gemini API Additional Terms, "Unpaid Services"](https://aistudio.google.com/docs/terms.md) ve [fiyatlandırma sayfasındaki](https://aistudio.google.com/docs/pricing.md) Gemini Decision 1 tablosunda "Used to improve our products: Yes (Free Tier)" satırı (erişim: 4 Aralık 2026).
 
 ### Alternatif yol: OpenRouter + TypeSafe Jev (kredi gerekir)
 1. https://openrouter.ai/keys adresinde bir anahtar oluştur ve hesabına kredi yükle.
-2. Sağlayıcıyı seç ve anahtarı tanımla:
+2. Kabuğunda `OPENROUTER_API_KEY` ortam değişkenini tanımla ve sağlayıcıyı seç:
 
 ```bash
 export DECISION_PROVIDER=openrouter
-export OPENROUTER_API_KEY=...
 export LLM_MODEL=<openrouter-model-kimliği>   # yalnızca --llm-olc için
 ruby yenilik.rb
 ```

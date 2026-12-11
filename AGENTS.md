@@ -99,8 +99,8 @@ test/                            Minitest (ağsız)
 - Her commit'ten önce şu komut çalıştırılır ve çıktısı boş olmalıdır: `git diff --cached | grep -nE "sk-or-v1-[A-Za-z0-9]+|AIza[0-9A-Za-z_-]{35}|AQ\.[A-Za-z0-9_-]{20,}"`
 
 ## Çalıştırma
+Anahtarı kendi kabuğunda ortam değişkeni olarak tanımla (`GEMINI_API_KEY` varsayılan sağlayıcı için, Jev için `DECISION_PROVIDER=openrouter` ve `OPENROUTER_API_KEY`). Örnek değer bile olsa anahtar atama satırı hiçbir dosyaya yazılmaz.
 ```bash
-export GEMINI_API_KEY=...         # PowerShell: $env:GEMINI_API_KEY = "..."  (varsayılan sağlayıcı: gemini)
 ruby uygulama.rb                  # Vaka 13 demo (mimar oyunu)
 ruby uygulama.rb olc              # 5 tohumlu ölçüm -> docs/olcum.md (data/kararlar.json yoksa modele sorar)
 ruby uygulama.rb olc --canli      # kararları modele yeniden sor, data/kararlar.json'ı güncelle
@@ -110,7 +110,7 @@ ruby uygulama.rb --sahte          # anahtarsız demo yedeği
 ruby yenilik.rb                   # oyun
 ruby yenilik.rb --llm-olc         # + gerçek LLM süre ölçümü (gemini: varsayılan gemini-3.5-flash-lite)
 
-export DECISION_PROVIDER=openrouter OPENROUTER_API_KEY=...   # alternatif: Jev
+export DECISION_PROVIDER=openrouter   # alternatif: Jev (OPENROUTER_API_KEY kabukta tanımlı olmalı)
 ```
 İsteğe bağlı ortam değişkenleri:
 - `DECISION_PROVIDER`: `gemini` (varsayılan) ya da `openrouter`.
