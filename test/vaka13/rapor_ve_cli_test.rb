@@ -30,6 +30,25 @@ class Vaka13RaporTest < Minitest::Test
     refute_includes metin.lines.detect { _1.start_with?("| sepet") }, "⚠"
   end
 
+  def test_karar_raporu_ekip_sinirini_asan_birlesimi_gosterir
+    kararlar = [
+      V::MimarKarari.new(modul: :kullanici, durum: :karar, secim: :birlestir, olasiliklar: { birlestir: 0.8, hicbiri: 0.2 }, ms: 120),
+      V::MimarKarari.new(modul: :sepet, durum: :karar, secim: :birlestir, olasiliklar: { birlestir: 0.8, hicbiri: 0.2 }, ms: 130)
+    ]
+    topoloji = V::TopolojiKurucu.kararlardan(vaka, kararlar.to_h { [_1.modul, _1.eylem(vaka)] })
+    metin = R.karar_raporu(vaka, kararlar, topoloji, "Jev")
+    komsu = vaka.birlestirme_komsusu(:kullanici)
+    assert_includes metin.lines.detect { _1.start_with?("| kullanici") },
+                    "⚠ birleşim ekip sınırını aşıyor (#{komsu}: #{vaka.modul(komsu).ekip} ekibi), bağımsız dağıtımı düşürür"
+    refute_includes metin.lines.detect { _1.start_with?("| sepet") }, "ekip sınırını"
+  end
+
+  def test_kart_birlesecegi_komsuyu_ve_ekip_durumunu_yazar
+    verici = V::KararVerici.new(istemci: V::SahteModel.new(vaka), vaka: vaka)
+    assert_includes verici.modul_karti(:sepet), "Birleştir seçilirse birleşeceği komşu: kampanya [aynı ekip]"
+    assert_includes verici.modul_karti(:kullanici), "ekip sınırını aşar"
+  end
+
   def test_mermaid_sinir_gecen_cagri_kesikli
     sonra = V::TopolojiKurucu.kararlardan(vaka, { sepet: :birlestir, stok: :birlestir, arama: :ayri })
     md = R.mermaid(vaka, [V::TopolojiKurucu.monolit(vaka), sonra], incelenecekler: [:raporlama])

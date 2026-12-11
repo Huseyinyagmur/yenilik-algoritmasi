@@ -21,13 +21,43 @@ class Vaka13TopolojiTest < Minitest::Test
     assert(K.naif(vaka).birimler.all? { _1.tur == :servis })
   end
 
-  def test_birlestir_en_yogun_komsuyu_secer
-    assert_equal :b, vaka.en_yogun_komsu(:a)
-    assert_equal :b, vaka.en_yogun_komsu(:c) # c: b=2, d=1
+  def test_birlestir_once_ayni_ekipten_en_yogun_komsuyu_secer
+    assert_equal :b, vaka.en_yogun_komsu(:c)        # c: b=2 (T1), d=1 (T2)
+    assert_equal :d, vaka.birlestirme_komsusu(:c)   # c T2 -> aynı ekipten d
+    refute vaka.ekip_sinirini_asar?(:c)
     t = K.kararlardan(vaka, { a: :monolit, b: :ayri, c: :birlestir, d: :ayri })
-    assert t.ayni_birim?(:b, :c)
-    refute t.ayni_birim?(:c, :d)
-    assert_includes birimler(t), [:birlesik, %i[b c]]
+    assert t.ayni_birim?(:c, :d)
+    refute t.ayni_birim?(:b, :c)
+    assert_includes birimler(t), [:birlesik, %i[c d]]
+  end
+
+  # e (T3) yalnızca T1 modülleriyle konuşur: aynı ekipten komşu yok -> en yoğun komşu a'ya düşer.
+  def test_ayni_ekipten_komsu_yoksa_en_yogun_komsuya_duser_ve_siniri_asar
+    v = Vaka13Destek.kucuk_vaka(
+      moduller: { a: ["T1", 1], b: ["T1", 1], e: ["T3", 1] },
+      cagrilar: [[:e, :a, 4], [:e, :b, 1], [:a, :b, 1]]
+    )
+    assert_equal :a, v.birlestirme_komsusu(:e)
+    assert v.ekip_sinirini_asar?(:e)
+    assert_equal :b, v.birlestirme_komsusu(:a) # a: e=4 (T3) > b=1 (T1), ama aynı ekip önce
+    refute v.ekip_sinirini_asar?(:a)
+
+    t = K.kararlardan(v, { a: :ayri, b: :monolit, e: :birlestir })
+    assert t.ayni_birim?(:e, :a)
+    assert_equal :birlesik, t.birim(:e).tur
+  end
+
+  def test_gercek_veride_birlestirme_ekip_icinde_kalir
+    v = Vaka13Destek.gercek_vaka
+    assert_equal :stok, v.en_yogun_komsu(:sepet)
+    assert_equal :kampanya, v.birlestirme_komsusu(:sepet)  # Sepet-Odeme
+    assert_equal :siparis, v.birlestirme_komsusu(:stok)    # Lojistik
+    assert_equal :sepet, v.birlestirme_komsusu(:kampanya)
+    assert v.ekip_sinirini_asar?(:kullanici) # Platform ekibinden çağrıştığı komşu yok
+    t = K.kararlardan(v, { sepet: :birlestir, stok: :birlestir, kampanya: :birlestir, siparis: :ayri })
+    assert_includes birimler(t), [:birlesik, %i[sepet kampanya]] # karşılıklı birleştir, tek ekip
+    assert_includes birimler(t), [:birlesik, %i[siparis stok]]   # stok -> siparis (Lojistik)
+    refute t.ayni_birim?(:sepet, :stok)                          # ekip sınırı aşılmaz
   end
 
   def test_karsilikli_birlestir_kendi_birlesik_servisini_kurar

@@ -43,8 +43,21 @@ module Yenilik
         end.sort_by { |komsu, adet| [-adet, komsu.to_s] }
       end
 
-      # TRIZ #5 Birleştirme: modülün istek başına en çok çağrıştığı komşu (yoksa nil).
+      # Modülün istek başına en çok çağrıştığı komşu (yoksa nil).
       def en_yogun_komsu(ad) = komsular(ad).first&.first
+
+      # TRIZ #5 Birleştirme + Conway yasası: önce aynı ekipten en yoğun komşu; aynı ekipten
+      # çağrıştığı komşu yoksa en yoğun komşu (bu durumda birleşim ekip sınırını aşar).
+      def birlestirme_komsusu(ad)
+        ekip = modul(ad).ekip
+        komsular(ad).detect { |komsu, _adet| modul(komsu).ekip == ekip }&.first || en_yogun_komsu(ad)
+      end
+
+      # Birleştir kararı bu modülü başka bir ekibin modülüyle aynı birime koyuyor mu?
+      def ekip_sinirini_asar?(ad)
+        komsu = birlestirme_komsusu(ad)
+        !komsu.nil? && modul(komsu).ekip != modul(ad).ekip
+      end
 
       def ortalama_degisiklik
         return 0.0 if moduller.empty?

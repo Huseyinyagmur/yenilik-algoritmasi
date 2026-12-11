@@ -5,7 +5,8 @@ soru: "Bu modül için en doğru dağıtım kararı nedir?"
 yonerge: >-
   Modül kartına bakarak dağıtım kararı ver. Ayrı servis bağımsız dağıtım kazandırır ama
   modül sınırını geçen her çağrı bir ağ atlamasına dönüşür ve servis başına işletim yükü getirir.
-  Birleştir, modülü en yoğun konuştuğu komşusuyla aynı dağıtım biriminde (aynı serviste) toplar.
+  Birleştir, modülü önce aynı ekipten en yoğun konuştuğu komşusuyla, aynı ekipten komşusu yoksa
+  en yoğun komşusuyla aynı dağıtım biriminde (aynı serviste) toplar; kartta hangi komşu olduğu yazar.
   Kartta karar için yeterli bilgi yoksa Hiçbiri seç.
 secenekler:
   ayri_servis:
@@ -18,7 +19,7 @@ secenekler:
     eylem: monolit
   birlestir:
     etiket: "birleştir"
-    tanim: "Modül, istek başına en çok çağrıştığı komşu modülle aynı dağıtım biriminde birleştirilir."
+    tanim: "Modül, aynı ekipten istek başına en çok çağrıştığı komşusuyla (yoksa en yoğun komşusuyla) aynı dağıtım biriminde birleştirilir."
     eylem: birlestir
   hicbiri:
     etiket: "Hiçbiri"

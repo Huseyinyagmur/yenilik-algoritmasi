@@ -25,7 +25,7 @@ data/maliyet.yml                 simülasyon sabitleri (VARSAYIM; tohumlar burad
 data/kararlar.json               olc ile alınan model kararları (tarih + ms); ölçümler bunu kullanır
 lib/yenilik/vaka13.rb            Vaka 13 yükleyici (mevcut lib/yenilik'i de yükler)
 lib/yenilik/vaka13/veri.rb       Data.define değer nesneleri + YAML.safe_load_file yükleyici
-lib/yenilik/vaka13/topoloji.rb   Önce-A / Önce-B / kararlardan topoloji, birleştir -> en yoğun komşu
+lib/yenilik/vaka13/topoloji.rb   Önce-A / Önce-B / kararlardan topoloji, birleştir -> aynı ekipten en yoğun komşu (yoksa en yoğun)
 lib/yenilik/vaka13/simulasyon.rb tohumlu trafik + değişiklik akışı, metrikler, ort ± std
 lib/yenilik/vaka13/mimar_karari.rb  KararVerici: modül kartı, decide arayüzü, case/in, 3 deneme, ms
 lib/yenilik/vaka13/sahte_model.rb   --sahte: ördek tipli, deterministik, "SAHTE MODEL" etiketli

@@ -35,7 +35,8 @@ module Yenilik
       # eylemler: { modul => :ayri | :monolit | :birlestir | :insan } (eksik modül :monolit sayılır)
       # - :monolit ve :insan (Hiçbiri / insan incelemeli) modüller monolit çekirdeğinde kalır.
       # - :ayri modül kendi servisine çıkar.
-      # - :birlestir modül en yoğun komşusuyla aynı birime girer; komşu nereye gidiyorsa oraya.
+      # - :birlestir modül birleştirme komşusuyla aynı birime girer (önce aynı ekipten en yoğun komşu,
+      #   yoksa en yoğun komşu; bkz. Vaka#birlestirme_komsusu); komşu nereye gidiyorsa oraya.
       #   Her birleştir modülünün tek bir "komşuya" kenarı olduğu için bir grupta en fazla bir
       #   birleştir-dışı modül (kök) bulunur; grup kökün kaderini paylaşır. Kök yoksa (karşılıklı
       #   birleştir, ör. sepet <-> stok) grup kendi birleşik servisi olur.
@@ -44,7 +45,7 @@ module Yenilik
         ebeveyn = vaka.modul_adlari.to_h { [_1, _1] }
         bul = ->(m) { ebeveyn.fetch(m) == m ? m : bul.call(ebeveyn.fetch(m)) }
         vaka.modul_adlari.each do |m|
-          komsu = eylem.call(m) == :birlestir ? vaka.en_yogun_komsu(m) : nil
+          komsu = eylem.call(m) == :birlestir ? vaka.birlestirme_komsusu(m) : nil
           ebeveyn[bul.call(m)] = bul.call(komsu) if komsu && bul.call(m) != bul.call(komsu)
         end
 

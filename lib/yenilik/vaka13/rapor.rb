@@ -75,12 +75,20 @@ module Yenilik
         "⚠ #{model_adi} #{UYARI.fetch(karar.durum)}, insan mimar incelemeli"
       end
 
+      # Uygulanan birleştir kararı ekip sınırını aşıyorsa (aynı ekipten çağrıştığı komşu yok) uyarı.
+      def sinir_uyarisi(vaka, karar)
+        return nil unless karar.eylem(vaka) == :birlestir && vaka.ekip_sinirini_asar?(karar.modul)
+
+        komsu = vaka.birlestirme_komsusu(karar.modul)
+        "⚠ birleşim ekip sınırını aşıyor (#{komsu}: #{vaka.modul(komsu).ekip} ekibi), bağımsız dağıtımı düşürür"
+      end
+
       def karar_raporu(vaka, kararlar, topoloji, model_adi)
         satirlar = kararlar.map do |k|
           m = vaka.modul(k.modul)
           secim = k.secim ? "#{vaka.secenek(k.secim).etiket} (#{yuzde(k.olasilik(k.secim))})" : "—"
           [k.modul, m.ekip, sayi(m.haftalik_degisiklik, 0), secim, topoloji.birim(k.modul).ad, sayi(k.ms, 0),
-           uyari(k, model_adi) || ""]
+           uyari(k, model_adi) || sinir_uyarisi(vaka, k) || ""]
         end
         tablo(["Modül", "Ekip", "Değ./hf", "#{model_adi} kararı", "Dağıtım birimi", "ms", "Not"], satirlar)
       end

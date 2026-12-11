@@ -53,6 +53,20 @@ class Vaka13SimulasyonTest < Minitest::Test
     assert_operator monolit.bekleme_saat, :>, naif.bekleme_saat
   end
 
+  # Ekip sınırını aşan birleşim (a:T1 + c:T2) çok ekipli birim kurar -> release trenine bağlanır.
+  def test_ekip_sinirini_asan_birlesim_bagimsiz_dagitimi_dusurur
+    v = Vaka13Destek.kucuk_vaka(
+      moduller: { a: ["T1", 3], c: ["T2", 3] }, cagrilar: [[:a, :c, 4]],
+      uc_noktalar: [Vaka13Destek.uc(:u, :a, [[:a, :c, 4]])],
+      maliyet: { istek_sayisi: 50, sema_degisikligi_orani: 0.0 }
+    )
+    assert v.ekip_sinirini_asar?(:a)
+    sim = V::Simulasyon.new(v)
+    birlesik = K.kararlardan(v, { a: :birlestir, c: :ayri })
+    assert_in_delta 1.0, sim.kos(K.naif(v), 1).bagimsiz_oran
+    assert_in_delta 0.0, sim.kos(birlesik, 1).bagimsiz_oran
+  end
+
   def test_sema_degisikligi_paylasan_birimleri_de_dagitir
     v = vaka(sema_degisikligi_orani: 1.0)
     sim = V::Simulasyon.new(v)

@@ -72,11 +72,20 @@ module Yenilik
           Veri sahipliği: #{m.paylasilan? ? "paylaşılan tablo (#{m.paylasilan_tablo})" : 'kendi tabloları'}.
           Durumsuz (stateless): #{m.durumsuz_mu ? 'evet' : 'hayır'}.
           En yoğun 3 komşu: #{komsular.empty? ? 'yok' : komsular.join('; ')}.
+          Birleştir seçilirse birleşeceği komşu: #{birlestirme_metni(modul_adi)}.
           Geçtiği kullanıcı akışları: #{akislar.empty? ? 'yok (arka plan işi)' : akislar.map { "#{_1.etiket} (trafiğin %#{(_1.pay * 100).round})" }.join(', ')}.
         KART
       end
 
       private
+
+      def birlestirme_metni(modul_adi)
+        komsu = @vaka.birlestirme_komsusu(modul_adi)
+        return "yok" unless komsu
+
+        sinir = @vaka.ekip_sinirini_asar?(modul_adi) ? "başka ekip (#{@vaka.modul(komsu).ekip}), ekip sınırını aşar" : "aynı ekip"
+        "#{komsu} [#{sinir}]"
+      end
 
       def sor(modul_adi)
         son = nil

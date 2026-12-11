@@ -9,7 +9,7 @@ Hüseyin Mert Yağmur · YZM379 Ruby ve Modern Web Mimarisi · Dr. Nurettin Şen
 | Kim acı çekiyor? | 4 ürün ekibi her değişiklik için haftalık ortak release trenini bekliyor. Son kullanıcı, servisler arası sohbetli çağrılar yüzünden ödeme ve sepet sayfasında gecikme yaşıyor. Operasyon ekibi her yeni servisle birlikte bir nöbet, alarm ve izleme yükü daha üstleniyor. |
 | ↑ İyileşen | Bağımsız dağıtım: bağımsız çıkabilen değişiklik (%), değişiklik başına yeniden dağıtılan modül (adet), dağıtım bekleme (saat) |
 | ↓ Bozulan | Ağ gecikmesi (p50/p95 ms, istek başına ağ atlaması), işletim yükü (servis adedi, ₺/ay) |
-| TRIZ | Sistem seviyesinde ayırma ve #5 Birleştirme. Sistem bütün olarak tek ve hızlı bir uygulama gibi davranmalı, parçaları ise ayrı ayrı yayına çıkabilmeli (bisiklet zinciri: halka esnek, zincir sağlam). Sık değişen ve gevşek bağlı modülü ayrı servise çıkarırsın. İstek başına çok konuşan modülleri aynı dağıtım biriminde birleştirirsin, böylece aralarındaki çağrılar süreç içinde kalır. |
+| TRIZ | Sistem seviyesinde ayırma ve #5 Birleştirme. Sistem bütün olarak tek ve hızlı bir uygulama gibi davranmalı, parçaları ise ayrı ayrı yayına çıkabilmeli (bisiklet zinciri: halka esnek, zincir sağlam). Sık değişen ve gevşek bağlı modülü ayrı servise çıkarırsın. İstek başına çok konuşan modülleri aynı dağıtım biriminde birleştirirsin, böylece aralarındaki çağrılar süreç içinde kalır. Birleştirmeyi ekip sınırı içinde yaparsın (Conway yasası). |
 | Jev karar noktası | Her modül için: "Bu modül için en doğru dağıtım kararı nedir?" → [ayrı servis, modülde kalsın, birleştir, Hiçbiri] |
 
 ## Öncesi / sonrası ölçüm (5 koşu, ortalama ± std)
@@ -57,8 +57,7 @@ Ruby 3.4.11 (`.ruby-version`) yeterli. Gem bağımlılığı yok. Anahtar yalnı
 - **Gerçek ölçüm tablosu yok.** Geliştirme ortamında anahtar bulunmadığı için Jev/Gemini kararlarını alamadım. Tablo ve karar raporu yer tutucu olarak duruyor.
 - **Simülasyon sabitleri varsayım.** Ağ atlaması (log-normal, ortanca 3 ms), modül içi iş (ortanca 1,5 ms), ₺ maliyetleri, nöbet saatleri ve release treni aralığı `data/maliyet.yml` dosyasında duruyor, her birinin yanında gerekçesi yazıyor. Bunları hiçbir sistemden ölçmedim.
 - **Gerçek bir Rails kod tabanını taramadım.** Modüller, çağrı grafiği ve çağrı izleri kurgusal. Çağrıları sıralı kabul ettim. Paralel çağrı, önbellek, ağ geçidi atlaması ve veritabanı süresi modelde yok.
-- **"Bağımsız" tanımı benim seçimim.** Bir değişikliği bağımsız saymak için iki koşul arıyorum: yalnızca kendi dağıtım birimi yeniden dağıtılmalı ve o birim tek ekibe ait olmalı. Birden çok ekibin kodunu taşıyan birim ortak trene bağlı sayılıyor. Bu yüzden ekip sınırını aşan bir birleştirme (ör. sepet + stok + kampanya) bağımsız dağıtım puanını düşürüyor.
-- **Ceza kuralı ile şartname örneği çelişiyor.** Kural (fark = 1. tercihin olasılığı − senin seçiminin olasılığı; 0 → 0, <0,10 → 1, <0,50 → 2, aksi 5) %71'e karşı %18 için 5 ceza veriyor. Şartnamedeki örnek satırda 2 yazıyor. Ben kurala uydum.
+- **"Bağımsız" tanımı bir model varsayımı.** Ekip sınırı tanımı ve birleştirme kuralı aşağıda, "Ekip sınırı ve birleştirme kuralı" bölümünde. Gerçek bir şirkette ekipler ortak servisi tren olmadan da koordine edebilir. Model bu durumu en kötü haliyle (ortak release treni) sayıyor.
 - **İkincil ilke (#10 Ön eylem, toplu çağrı API'si) eklemedim.**
 - Jev'in Hiçbiri dediği ya da emin olmadığı modüller gerçek ölçümden sonra karar raporunda ⚠ ile görünecek. Program bu modülleri monolitte bırakıyor.
 
@@ -129,10 +128,29 @@ flowchart LR
 3. **TRIZ uygulaması (`topoloji.rb`).**
    - *ayrı servis*: modül kendi servisine çıkar (koşulda ayırma).
    - *modülde kalsın*: modül, modüler monolit çekirdeğinde kalır.
-   - *birleştir* (#5): modül, istek başına en çok çağrıştığı komşusuyla aynı birime girer. Kod bu komşuyu çağrı grafiğinden hesaplıyor (sepet → stok, stok → sepet, kampanya → sepet). Komşu nereye gidiyorsa birleşen modül de oraya gidiyor. Karşılıklı birleştir diyen modüller kendi birleşik servisini kuruyor.
+   - *birleştir* (#5): modül, birleştirme komşusuyla aynı birime girer. Komşuyu aşağıdaki kurala göre kod seçiyor. Komşu nereye gidiyorsa birleşen modül de oraya gidiyor. Karşılıklı birleştir diyen modüller kendi birleşik servisini kuruyor.
    - *Hiçbiri*, güven `MIN_CONFIDENCE` altında ya da red: program karar uydurmuyor, modülü monolitte bırakıyor ve "⚠ insan mimar incelemeli" diye işaretliyor.
 4. **Simülasyon (`simulasyon.rb`).** Her istek için uç noktanın çağrı izini yürütüyorum. Aynı birim içindeki çağrı 5 µs sürüyor. Birim sınırını geçen çağrı log-normal bir ağ atlaması artı serileştirme süresi ekliyor. Değişiklikleri modül başına Poisson(λ = haftalık değişiklik) ile üretiyorum. Değişikliklerin %10'u paylaşılan tablonun şemasına dokunuyor ve o tabloyu kullanan birimleri de yeniden dağıtıyor. Bağımsız olmayan değişiklik bir sonraki release trenini bekliyor. Üç yapılandırma her tohumda aynı rastgele sayı dizisini tüketiyor, böylece karşılaştırma eşleştirilmiş oluyor. Rastgeleliği yalnızca burada ve yalnızca `Random.new(tohum)` ile kullanıyorum. Kararlar her zaman modelden geliyor.
-5. **Oyun.** Her modülde sen 1–4 arasında tahmin ediyorsun, model de aynı anda arka plandaki bir `Thread` içinde karar veriyor. Karnede modelin olasılıkları, senin seçimin ve cezan görünüyor. Turun sonunda toplam ceza, en hızlı ve en yavaş karar (`minmax_by`) ve rozet (Jev'in İkizi / Kaşif / Asi Mimar) çıkıyor. Son olarak senin tahminlerinden kurulan topolojiyi aynı simülasyonla ölçüp modelin mimarisiyle yan yana koyuyorum.
+5. **Oyun.** Her modülde sen 1–4 arasında tahmin ediyorsun, model de aynı anda arka plandaki bir `Thread` içinde karar veriyor. Karnede modelin olasılıkları, senin seçimin ve cezan görünüyor. Ceza farka göre `case/when` ve Range ile hesaplanıyor. Fark, modelin 1. tercihinin olasılığından senin seçiminin olasılığını çıkarınca bulunuyor: 0 → 0 ceza, 0,10'un altı → 1, 0,50'nin altı → 2, daha fazlası → 5. Örnek:
+
+   ```
+   odeme (Jev 184 ms)
+     Model : %71 ayrı servis | %18 modülde kalsın | %8 birleştir | %3 Hiçbiri
+     Sen   : modülde kalsın (modelin 2. tercihi) → 5 ceza        # fark 0,71 − 0,18 = 0,53
+   ```
+
+   Turun sonunda toplam ceza, en hızlı ve en yavaş karar (`minmax_by`) ve rozet (Jev'in İkizi / Kaşif / Asi Mimar) çıkıyor. Son olarak senin tahminlerinden kurulan topolojiyi aynı simülasyonla ölçüp modelin mimarisiyle yan yana koyuyorum.
+
+## Ekip sınırı ve birleştirme kuralı
+
+**Ekip sınırı.** Her modülün tek bir sahibi var (`data/moduller.yml` içindeki `ekip` alanı). Bir dağıtım birimi tek ekibin modüllerini taşıyorsa ekip sınırı içinde kalır. İki ya da daha fazla ekibin modülünü taşıyorsa sınırı aşar. Simülasyon sınırı aşan birimi ortak release trenine bağlı sayıyor. Bu birimdeki bir değişiklik bağımsız sayılmıyor ve bir sonraki treni bekliyor. Bir değişikliği bağımsız saymak için iki koşul arıyorum: yalnızca kendi dağıtım birimi yeniden dağıtılmalı ve o birim ekip sınırı içinde kalmalı.
+
+**Birleştirme kuralı.** Model bir modül için "birleştir" derse, kod birleşeceği komşuyu şöyle seçiyor:
+
+1. Modülün aynı ekipten çağrıştığı komşuları arasından istek başına en çok çağrılanı seçiyor (iki yönlü toplam; eşitlikte ada göre).
+2. Aynı ekipten çağrıştığı komşu yoksa istek başına en çok çağrılan komşuya düşüyor. Bu birleşim ekip sınırını aşıyor. Karar raporu o satıra "⚠ birleşim ekip sınırını aşıyor (komşu: ekip), bağımsız dağıtımı düşürür" yazıyor.
+
+Gerekçe: Conway yasasına göre dağıtım birimleri ekip yapısını izlemeli. #5 Birleştirme sohbetli modülleri bir araya getirip ağ atlamasını kaldırıyor, ama ekip sınırını aşan bir birleşim ekipleri yine ortak bir yayın takvimine bağlıyor. Yani bu birleşim bir çelişkiyi çözerken diğerini geri getiriyor. Bu veride kural şunları seçiyor: sepet → kampanya (Sepet-Odeme), kampanya → sepet, stok → siparis (Lojistik). En yoğun komşuya baksaydım sepet → stok olurdu ve ekip sınırını aşardı. Platform ekibinin kullanici, bildirim ve raporlama modüllerinin aynı ekipten çağrıştığı komşusu yok. Bu modüllerde "birleştir" kararı sınırı aşıyor ve raporda işaretleniyor. Model de bu bilgiyi görüyor, çünkü modül kartı "Birleştir seçilirse birleşeceği komşu: kampanya [aynı ekip]" satırını içeriyor.
 
 ## Testler
 
