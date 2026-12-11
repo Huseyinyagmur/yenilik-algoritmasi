@@ -65,10 +65,30 @@ class Vaka13TopolojiTest < Minitest::Test
     assert_equal [[:monolit, %i[c d]], [:birlesik, %i[a b]]], birimler(t)
   end
 
-  def test_monolitte_kalan_komsuya_birlestir_monolite_girer
-    t = K.kararlardan(vaka, { a: :birlestir, b: :monolit, c: :ayri, d: :ayri })
-    assert t.ayni_birim?(:a, :b)
-    assert_equal :monolit, t.birim(:a).tur
+  # Başlangıç monolit: birleştir, komşu "modülde kalsın" dese de ikisini birlikte monolitten çıkarır.
+  def test_birlestir_komsusuyla_birlikte_monolitten_tek_birim_olarak_cikar
+    t = K.kararlardan(vaka, { a: :birlestir, b: :monolit, c: :monolit, d: :monolit })
+    assert_equal [[:monolit, %i[c d]], [:birlesik, %i[a b]]], birimler(t)
+  end
+
+  def test_ayni_komsuyu_secen_iki_birlestir_tek_birimde_bulusur
+    v = Vaka13Destek.kucuk_vaka(
+      moduller: { a: ["T1", 1], b: ["T1", 1], c: ["T1", 1], d: ["T2", 1] },
+      cagrilar: [[:a, :b, 5], [:c, :b, 4], [:b, :d, 1]]
+    )
+    assert_equal [:b, :b], [v.birlestirme_komsusu(:a), v.birlestirme_komsusu(:c)]
+    t = K.kararlardan(v, { a: :birlestir, b: :monolit, c: :birlestir, d: :monolit })
+    assert_equal [[:monolit, %i[d]], [:birlesik, %i[a b c]]], birimler(t)
+  end
+
+  def test_komsusu_insan_incelemesinde_olan_birlestir_monolitte_kalir
+    t = K.kararlardan(vaka, { a: :birlestir, b: :insan, c: :monolit, d: :monolit })
+    assert_equal [[:monolit, %i[a b c d]]], birimler(t)
+  end
+
+  def test_komsusu_ayri_servis_olan_birlestir_o_servise_katilir
+    t = K.kararlardan(vaka, { a: :birlestir, b: :ayri, c: :monolit, d: :monolit })
+    assert_equal [[:monolit, %i[c d]], [:birlesik, %i[a b]]], birimler(t)
   end
 
   def test_hicbiri_insan_incelemesi_modulu_monolitte_birakir

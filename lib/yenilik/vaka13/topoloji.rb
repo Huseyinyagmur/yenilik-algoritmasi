@@ -35,11 +35,13 @@ module Yenilik
       # eylemler: { modul => :ayri | :monolit | :birlestir | :insan } (eksik modül :monolit sayılır)
       # - :monolit ve :insan (Hiçbiri / insan incelemeli) modüller monolit çekirdeğinde kalır.
       # - :ayri modül kendi servisine çıkar.
-      # - :birlestir modül birleştirme komşusuyla aynı birime girer (önce aynı ekipten en yoğun komşu,
-      #   yoksa en yoğun komşu; bkz. Vaka#birlestirme_komsusu); komşu nereye gidiyorsa oraya.
-      #   Her birleştir modülünün tek bir "komşuya" kenarı olduğu için bir grupta en fazla bir
-      #   birleştir-dışı modül (kök) bulunur; grup kökün kaderini paylaşır. Kök yoksa (karşılıklı
-      #   birleştir, ör. sepet <-> stok) grup kendi birleşik servisi olur.
+      # - :birlestir modül, birleştirme komşusuyla (önce aynı ekipten en yoğun komşu, yoksa en yoğun
+      #   komşu; bkz. Vaka#birlestirme_komsusu) birlikte monolitten TEK bir dağıtım birimi olarak çıkar.
+      #   Komşu "modülde kalsın" demiş olsa da birlikte çıkarlar; aynı komşuyu seçen ya da birbirini
+      #   seçen birleştir modülleri aynı birimde buluşur.
+      #   Her birleştir modülünün tek bir komşu kenarı olduğu için bir grupta en fazla bir
+      #   birleştir-dışı modül (kök) bulunur. Kök :insan ise (Hiçbiri / düşük güven / red) fail-closed:
+      #   o modül taşınmaz, grup monolitte kalır.
       def kararlardan(vaka, eylemler, ad: "Sonra: Jev + TRIZ")
         eylem = ->(m) { eylemler.fetch(m, :monolit) }
         ebeveyn = vaka.modul_adlari.to_h { [_1, _1] }
@@ -53,7 +55,10 @@ module Yenilik
         monolit_modulleri = []
         servisler = gruplar.filter_map do |grup|
           kok = grup.detect { eylem.call(_1) != :birlestir }
-          kader = kok ? eylem.call(kok) : (grup.size > 1 ? :ayri : :monolit)
+          kader = if grup.size == 1 then kok ? eylem.call(kok) : :monolit # komşusuz birleştir: yerinde kalır
+                  elsif kok && eylem.call(kok) == :insan then :monolit
+                  else :ayri
+                  end
           if kader == :ayri
             DagitimBirimi.new(ad: grup.join("+"), moduller: grup.freeze, tur: grup.size > 1 ? :birlesik : :servis)
           else

@@ -53,8 +53,11 @@ class Vaka13RaporTest < Minitest::Test
     sonra = V::TopolojiKurucu.kararlardan(vaka, { sepet: :birlestir, stok: :birlestir, arama: :ayri })
     md = R.mermaid(vaka, [V::TopolojiKurucu.monolit(vaka), sonra], incelenecekler: [:raporlama])
     assert_equal 2, md.scan("```mermaid").size
-    assert_includes md, "sepet -->|6| stok"      # aynı birim
-    assert_includes md, "arama -.->|1| katalog"  # ağ atlaması
+    once, sonra_md = md.split("### ").last(2)
+    assert_includes once, "sepet -->|6| stok"         # monolitte her şey aynı birim
+    assert_includes sonra_md, "sepet -->|5| kampanya" # sepet+kampanya birleşik birim
+    assert_includes sonra_md, "sepet -.->|6| stok"    # stok, siparis ile ayrı birimde: ağ atlaması
+    assert_includes sonra_md, "arama -.->|1| katalog"
     assert_includes md, ":::inceleme"
   end
 end
@@ -114,8 +117,35 @@ class Vaka13CliTest < Minitest::Test
     end
     assert_equal 0, kod
     assert_includes @dosyalar, "olcum.md"
-    %w[Önce-A Önce-B Sonra\ (Jev\ +\ TRIZ) ±  p95 ₺/ay typesafe/jev-test 1301].each { assert_includes @olcum, _1 }
-    assert_includes @olcum, "Jev karar süresi (ms, ort. / maks.)"
+    ["Önce-A", "Önce-B", "Sonra eşik 0,50 (ana)", "Sonra eşik 0,40 (duyarlılık)", "Sonra eşik 0,30 (duyarlılık)",
+     "±", "p95", "₺/ay", "typesafe/jev-test", "1301", "Eşik başına dağıtım birimi",
+     "Jev karar süresi (ms, ort. / maks.)", "modele yeniden sorulmadan"].each { assert_includes @olcum, _1 }
+  end
+
+  # Kayıtlı kararlar: hepsi %45 birleştir (ana eşik 0,50 altında). Modele yeniden sorulmaz.
+  def test_esik_duyarliligi_ayni_kararlarla_olcer
+    vaka = Vaka13Destek.gercek_vaka
+    calistir(["olc"]) do |yol|
+      kararlar = vaka.modul_adlari.map do |ad|
+        V::MimarKarari.new(modul: ad, durum: :dusuk_guven, secim: :birlestir, ms: 500,
+                           olasiliklar: { ayri_servis: 0.05, modulde_kalsin: 0.4, birlestir: 0.45, hicbiri: 0.1 })
+      end
+      V::KararDeposu.kaydet(kararlar, kisa_ad: "Jev", saglayici: "Test", model: "m", yol: yol)
+    end
+    birim_satiri = @olcum.lines.detect { _1.start_with?("| Dağıtım birimi / servis") }
+    hucreler = birim_satiri.split("|").map(&:strip).reject(&:empty?)
+    assert_equal "1 ± 0", hucreler[1]   # Önce-A
+    assert_equal "1 ± 0", hucreler[3]   # Sonra 0,50: hiçbir karar uygulanmaz
+    refute_equal "1 ± 0", hucreler[4]   # Sonra 0,40: birleştir kararları uygulanır
+  end
+
+  def test_esikle_olasiliklari_yeniden_yorumlar
+    k = V::MimarKarari.new(modul: :sepet, durum: :dusuk_guven, secim: :birlestir, ms: 1,
+                           olasiliklar: { birlestir: 0.47, modulde_kalsin: 0.4, hicbiri: 0.13 })
+    assert_equal :karar, k.esikle(0.40).durum
+    assert_equal :dusuk_guven, k.esikle(0.50).durum
+    h = k.with(durum: :hicbiri, secim: :hicbiri)
+    assert_equal :hicbiri, h.esikle(0.30).durum
   end
 
   def test_olc_sahte_dosyaya_yazmaz_ve_etiketlidir

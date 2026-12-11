@@ -75,12 +75,27 @@ module Yenilik
         "⚠ #{model_adi} #{UYARI.fetch(karar.durum)}, insan mimar incelemeli"
       end
 
-      # Uygulanan birleştir kararı ekip sınırını aşıyorsa (aynı ekipten çağrıştığı komşu yok) uyarı.
-      def sinir_uyarisi(vaka, karar)
-        return nil unless karar.eylem(vaka) == :birlestir && vaka.ekip_sinirini_asar?(karar.modul)
+      # Birleştir kararının uygulanışıyla ilgili not:
+      # - komşu insan incelemesinde olduğu için birleşim uygulanmadıysa (fail-closed)
+      # - birleşim ekip sınırını aşıyorsa (aynı ekipten çağrıştığı komşu yok)
+      def birlestirme_notu(vaka, karar, topoloji)
+        return nil unless karar.eylem(vaka) == :birlestir
 
         komsu = vaka.birlestirme_komsusu(karar.modul)
+        return "⚠ birleştirilecek komşu yok, monolitte kaldı" unless komsu
+        return "⚠ komşu #{komsu} insan incelemesinde, birleşim uygulanmadı (fail-closed)" if topoloji.birim(karar.modul).tur == :monolit
+        return nil unless vaka.ekip_sinirini_asar?(karar.modul)
+
         "⚠ birleşim ekip sınırını aşıyor (#{komsu}: #{vaka.modul(komsu).ekip} ekibi), bağımsız dağıtımı düşürür"
+      end
+
+      # Eşik başına uygulanan dağıtım birimi: { "eşik etiketi" => Topoloji }
+      def esik_tablosu(vaka, kararlar, topolojiler)
+        satirlar = kararlar.map do |k|
+          secim = k.secim ? "#{vaka.secenek(k.secim).etiket} (#{yuzde(k.olasilik(k.secim))})" : "—"
+          [k.modul, secim, *topolojiler.values.map { _1.birim(k.modul).ad }]
+        end
+        tablo(["Modül", "Model kararı", *topolojiler.keys], satirlar)
       end
 
       def karar_raporu(vaka, kararlar, topoloji, model_adi)
@@ -88,7 +103,7 @@ module Yenilik
           m = vaka.modul(k.modul)
           secim = k.secim ? "#{vaka.secenek(k.secim).etiket} (#{yuzde(k.olasilik(k.secim))})" : "—"
           [k.modul, m.ekip, sayi(m.haftalik_degisiklik, 0), secim, topoloji.birim(k.modul).ad, sayi(k.ms, 0),
-           uyari(k, model_adi) || sinir_uyarisi(vaka, k) || ""]
+           uyari(k, model_adi) || birlestirme_notu(vaka, k, topoloji) || ""]
         end
         tablo(["Modül", "Ekip", "Değ./hf", "#{model_adi} kararı", "Dağıtım birimi", "ms", "Not"], satirlar)
       end

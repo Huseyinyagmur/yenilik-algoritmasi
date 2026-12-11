@@ -25,6 +25,14 @@ module Yenilik
       def birinci = sirali.first
       def olasilik(anahtar) = olasiliklar.fetch(anahtar, 0.0)
       def sira(anahtar) = sirali.index { |a, _p| a == anahtar }&.succ
+
+      # Aynı olasılıkları farklı MIN_CONFIDENCE eşiğiyle yeniden yorumlar (modele yeniden sormadan).
+      # Hiçbiri ve red durumları eşikten bağımsızdır.
+      def esikle(esik)
+        return self unless %i[karar dusuk_guven].include?(durum)
+
+        with(durum: olasiliklar.values.max < esik ? :dusuk_guven : :karar)
+      end
     end
 
     # Mevcut karar istemcisini (GeminiDecisionClient / OpenRouterDecisionClient / sahte) yalnızca

@@ -116,19 +116,23 @@ module Yenilik
 
       # ---------- olc ----------
 
+      # Ana eşik (MIN_CONFIDENCE, varsayılan 0,50) önceden belirlenmiş ana sonuçtur. Daha düşük eşikler
+      # sonuç görüldükten sonra eklenen duyarlılık analizidir: aynı olasılıklar, modele yeniden sorulmaz.
+      DUYARLILIK_ESIKLERI = [0.40, 0.30].freeze
+
       def olc
         kayit = olcum_kararlari
-        sonra = karar_topolojisi(kayit.kararlar, "Sonra (#{kayit.kisa_ad} + TRIZ)")
+        esikler = esik_topolojileri(kayit)
         sim = Simulasyon.new(@vaka)
-        sonra_adi = "Sonra (#{kayit.kisa_ad} + TRIZ)"
         ozetler = {
           "Önce-A (monolit)" => sim.olc(TopolojiKurucu.monolit(@vaka), **istek_ayari),
-          "Önce-B (naif mikroservis)" => sim.olc(TopolojiKurucu.naif(@vaka), **istek_ayari),
-          sonra_adi => sim.olc(sonra, **istek_ayari)
+          "Önce-B (naif mikroservis)" => sim.olc(TopolojiKurucu.naif(@vaka), **istek_ayari)
         }
-        tablo = Rapor.olcum_tablosu(ozetler, karar_sureleri: { sonra_adi => kayit.kararlar.map(&:ms) },
+        esikler.each { |etiket, (_kararlar, topoloji)| ozetler[etiket] = sim.olc(topoloji, **istek_ayari) }
+        sureler = kayit.kararlar.map(&:ms)
+        tablo = Rapor.olcum_tablosu(ozetler, karar_sureleri: esikler.keys.to_h { [_1, sureler] },
                                              model_adi: kayit.kisa_ad)
-        md = olcum_markdown(kayit, sonra, tablo)
+        md = olcum_markdown(kayit, esikler, tablo)
         @output.puts(md)
         if @sahte
           sahte_uyarisi
@@ -139,6 +143,17 @@ module Yenilik
         File.write(File.join(@docs_dizini, "olcum.md"), md)
         @output.puts("\nKaydedildi: docs/olcum.md")
         0
+      end
+
+      def ana_esik = Scoring.min_confidence(@env)
+
+      # { "Sonra eşik 0,50 (ana)" => [kararlar, Topoloji], "Sonra eşik 0,40 (duyarlılık)" => ... }
+      def esik_topolojileri(kayit)
+        [ana_esik, *DUYARLILIK_ESIKLERI.select { _1 < ana_esik }].to_h do |esik|
+          etiket = "Sonra eşik #{Rapor.sayi(esik, 2)} (#{esik == ana_esik ? 'ana' : 'duyarlılık'})"
+          kararlar = kayit.kararlar.map { _1.esikle(esik) }
+          [etiket, [kararlar, karar_topolojisi(kararlar, "#{etiket}: #{kayit.kisa_ad} + TRIZ")]]
+        end
       end
 
       def olcum_kararlari
@@ -168,22 +183,28 @@ module Yenilik
                             tarih: Time.now.iso8601, kararlar: kararlar)
       end
 
-      def olcum_markdown(kayit, sonra, tablo)
+      def olcum_markdown(kayit, esikler, tablo)
         m = @vaka.maliyet
+        ana_etiket, (ana_kararlar, ana_topoloji) = esikler.first
         <<~MD
           #{'> **SAHTE MODEL** — bu tablo gerçek karar modeli sonucu değildir, README’ye konmaz.' if @sahte}
           ## Ölçüm: Önce-A / Önce-B / Sonra
 
           #{tablo}
 
-          - Karar modeli: #{kayit.kisa_ad} — #{kayit.saglayici}, model `#{kayit.model}`, kararların tarihi #{kayit.tarih}
+          - Karar modeli: #{kayit.kisa_ad} (#{kayit.saglayici}), model `#{kayit.model}`, kararların tarihi #{kayit.tarih}
+          - #{ana_etiket}: önceden belirlenmiş ana sonuç. Diğer Sonra sütunları aynı kararlarla, modele yeniden sorulmadan, sonuç görüldükten sonra yapılan duyarlılık analizidir.
           - Koşu: #{m.tohumlar.size} tohum (#{m.tohumlar.join(', ')}), koşu başına #{istek_ayari.fetch(:istek_sayisi, m.istek_sayisi)} istek + #{m.hafta_sayisi} haftalık değişiklik akışı; ortalama ± örneklem std
           - Ortam: #{RUBY_DESCRIPTION}; #{Etc.nprocessors} çekirdek
-          - Sonra topolojisi: #{sonra.birimler.map { "#{_1.ad} (#{_1.moduller.join(', ')})" }.join(' · ')}
+          #{esikler.map { |etiket, (_k, t)| "- #{etiket} topolojisi: #{t.birimler.map { "#{_1.ad} (#{_1.moduller.join(', ')})" }.join(' · ')}" }.join("\n")}
 
-          ### Modül bazlı karar raporu
+          ### Eşik başına dağıtım birimi
 
-          #{Rapor.karar_raporu(@vaka, kayit.kararlar, sonra, kayit.kisa_ad)}
+          #{Rapor.esik_tablosu(@vaka, kayit.kararlar, esikler.transform_values(&:last))}
+
+          ### Modül bazlı karar raporu (#{ana_etiket})
+
+          #{Rapor.karar_raporu(@vaka, ana_kararlar, ana_topoloji, kayit.kisa_ad)}
         MD
       end
 
@@ -193,14 +214,15 @@ module Yenilik
         kayit = if @sahte then olcum_kararlari
                 elsif KararDeposu.var_mi?(@karar_yolu) then KararDeposu.oku(@vaka, @karar_yolu)
                 end
-        topolojiler = [TopolojiKurucu.monolit(@vaka)]
-        topolojiler << karar_topolojisi(kayit.kararlar, "Sonra: #{kayit.kisa_ad} + TRIZ") if kayit
+        esikler = kayit ? esik_topolojileri(kayit) : {}
+        topolojiler = [TopolojiKurucu.monolit(@vaka), *esikler.values.map(&:last)]
         not_metni = if @sahte then "> **SAHTE MODEL** kararlarıyla üretildi; gerçek karar değildir."
                     elsif kayit.nil? then "> Henüz data/kararlar.json yok: yalnızca önce grafiği. `ruby uygulama.rb olc` sonrası tekrar çalıştır."
-                    else "> Kararlar: #{kayit.kisa_ad} (`#{kayit.model}`), #{kayit.tarih}."
+                    else "> Kararlar: #{kayit.kisa_ad} (`#{kayit.model}`), #{kayit.tarih}. Ana eşik #{Rapor.sayi(ana_esik, 2)}; " \
+                         "düşük eşikler duyarlılık analizidir. Sarı düğümler ana eşikte insan incelemesindedir."
                     end
-        md = Rapor.mermaid(@vaka, topolojiler, incelenecekler: kayit ? kayit.kararlar.select(&:incelenmeli?).map(&:modul) : [],
-                                               baslik_notu: not_metni)
+        incelenecekler = esikler.empty? ? [] : esikler.values.first.first.select(&:incelenmeli?).map(&:modul)
+        md = Rapor.mermaid(@vaka, topolojiler, incelenecekler: incelenecekler, baslik_notu: not_metni)
         dosya = @sahte ? "grafik-sahte.md" : "grafik.md"
         FileUtils.mkdir_p(@docs_dizini)
         File.write(File.join(@docs_dizini, dosya), md)
