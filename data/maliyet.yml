@@ -1,0 +1,28 @@
+# Simülasyon sabitleri. HEPSİ VARSAYIMDIR: gerçek bir Rails kod tabanından ölçülmedi.
+# Değerler yaygın kabul gören büyüklük mertebelerinden seçildi; gerekçeler satır yanında.
+
+# --- Koşu ---
+istek_sayisi: 10000          # koşu başına simüle edilen kullanıcı isteği
+hafta_sayisi: 4              # koşu başına simüle edilen değişiklik akışı (hafta)
+tohumlar: [1301, 1302, 1303, 1304, 1305]   # sabit tohumlar: herkes aynı sonucu alır
+
+# --- Gecikme ---
+modul_ici_cagri_us: 5        # aynı süreç içinde metot çağrısı: mikrosaniye mertebesi
+modul_islem_ms:              # modül başına iş (DB sorgusu, iş kuralı); log-normal
+  ortanca: 1.5
+  sigma: 0.5
+ag_atlamasi_ms:              # aynı bölgede servisler arası HTTP/gRPC + servis ağı (sidecar) gidiş-dönüş; log-normal
+  ortanca: 3.0               # ~2-5 ms bandının ortası
+  sigma: 0.6                 # sağa çarpık kuyruk (p95 ~ 8 ms)
+serilestirme_ms: 0.4         # JSON kodlama/çözme, atlama başına
+
+# --- Dağıtım ---
+release_treni_araligi_saat: 168   # monolit: haftalık ortak release treni
+bagimsiz_dagitim_hatti_saat: 1.0  # tek ekibin kendi CI/CD hattı (test + kanarya)
+sema_degisikligi_orani: 0.10      # değişikliklerin ~%10'u paylaşılan tablonun şemasına dokunur
+
+# --- İşletim ---
+birim_sabit_aylik_tl: 6000        # dağıtım birimi başına: konteyner tabanı + izleme + log + CI hattı
+modul_basi_aylik_tl: 2500         # barındırılan modül başına hesaplama/bellek payı
+birim_isletim_saati_ay: 12        # dağıtım birimi başına nöbet, alarm, sürüm takibi (saat/ay)
+isletim_saati_ucreti_tl: 900      # mühendis saat maliyeti (işveren maliyeti, kaba)

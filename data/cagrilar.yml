@@ -1,0 +1,27 @@
+# Modüller arası çağrı grafiği (kurgusal veri).
+# istek_basina_cagri: kaynak modül bir isteği işlerken hedef modülü kaç kez çağırıyor.
+# Sohbetli çekirdek: sepet <-> stok <-> kampanya (istek başına çok çağrı).
+# Gevşek uçlar: raporlama, bildirim, kargo, yorum.
+cagrilar:
+  - { kaynak: sepet,     hedef: stok,      istek_basina_cagri: 6 }
+  - { kaynak: sepet,     hedef: kampanya,  istek_basina_cagri: 5 }
+  - { kaynak: sepet,     hedef: katalog,   istek_basina_cagri: 3 }
+  - { kaynak: sepet,     hedef: kullanici, istek_basina_cagri: 1 }
+  - { kaynak: kampanya,  hedef: katalog,   istek_basina_cagri: 3 }
+  - { kaynak: katalog,   hedef: stok,      istek_basina_cagri: 2 }
+  - { kaynak: katalog,   hedef: kampanya,  istek_basina_cagri: 1 }
+  - { kaynak: katalog,   hedef: yorum,     istek_basina_cagri: 1 }
+  - { kaynak: arama,     hedef: katalog,   istek_basina_cagri: 1 }
+  - { kaynak: odeme,     hedef: sepet,     istek_basina_cagri: 2 }
+  - { kaynak: odeme,     hedef: kampanya,  istek_basina_cagri: 2 }
+  - { kaynak: odeme,     hedef: kullanici, istek_basina_cagri: 1 }
+  - { kaynak: odeme,     hedef: siparis,   istek_basina_cagri: 1 }
+  - { kaynak: siparis,   hedef: stok,      istek_basina_cagri: 3 }
+  - { kaynak: siparis,   hedef: kargo,     istek_basina_cagri: 2 }
+  - { kaynak: siparis,   hedef: bildirim,  istek_basina_cagri: 1 }
+  - { kaynak: siparis,   hedef: kullanici, istek_basina_cagri: 1 }
+  - { kaynak: kargo,     hedef: bildirim,  istek_basina_cagri: 1 }
+  - { kaynak: yorum,     hedef: kullanici, istek_basina_cagri: 1 }
+  - { kaynak: yorum,     hedef: siparis,   istek_basina_cagri: 1 }
+  - { kaynak: raporlama, hedef: siparis,   istek_basina_cagri: 1 }
+  - { kaynak: raporlama, hedef: odeme,     istek_basina_cagri: 1 }

@@ -1,0 +1,59 @@
+# Kullanıcı istek tipleri (kurgusal veri).
+#   pay  : trafikteki payı (toplam 1.0 olmak zorunda değil; yükleyici normalleştirir)
+#   giris: isteği ilk karşılayan modül
+#   iz   : istek boyunca sırayla yapılan çağrılar [kaynak, hedef, adet]. Her kenar cagrilar.yml'de bulunmalı.
+uc_noktalar:
+  urun_sayfasi:
+    etiket: "Ürün sayfası"
+    pay: 0.45
+    giris: katalog
+    iz:
+      - [katalog, stok, 2]
+      - [katalog, kampanya, 1]
+      - [katalog, yorum, 1]
+  arama:
+    etiket: "Arama"
+    pay: 0.25
+    giris: arama
+    iz:
+      - [arama, katalog, 1]
+      - [katalog, kampanya, 1]
+  sepete_ekle:
+    etiket: "Sepete ekle"
+    pay: 0.15
+    giris: sepet
+    iz:
+      - [sepet, kullanici, 1]
+      - [sepet, stok, 6]
+      - [sepet, kampanya, 5]
+      - [kampanya, katalog, 3]
+      - [sepet, katalog, 3]
+  odeme:
+    etiket: "Ödeme"
+    pay: 0.05
+    giris: odeme
+    iz:
+      - [odeme, kullanici, 1]
+      - [odeme, sepet, 2]
+      - [sepet, stok, 6]
+      - [sepet, kampanya, 5]
+      - [kampanya, katalog, 3]
+      - [odeme, kampanya, 2]
+      - [odeme, siparis, 1]
+      - [siparis, stok, 3]
+      - [siparis, kargo, 1]
+      - [siparis, bildirim, 1]
+  siparis_takibi:
+    etiket: "Sipariş takibi"
+    pay: 0.08
+    giris: siparis
+    iz:
+      - [siparis, kullanici, 1]
+      - [siparis, kargo, 2]
+  yorum_yaz:
+    etiket: "Yorum yaz"
+    pay: 0.02
+    giris: yorum
+    iz:
+      - [yorum, kullanici, 1]
+      - [yorum, siparis, 1]

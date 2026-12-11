@@ -1,0 +1,73 @@
+# Çarşı e-ticaret monolitinin modülleri (kurgusal veri).
+#   ekip                : modülün sahibi olan ekip
+#   haftalik_degisiklik : haftada ortalama yayına çıkan değişiklik (Poisson λ)
+#   veri_sahipligi      : kendi | paylasilan
+#   paylasilan_tablo    : veri_sahipligi paylasilan ise ortak tablonun adı
+#   durumsuz_mu         : modül istekler arasında durum tutmuyor mu (stateless)
+platform: "Çarşı"
+moduller:
+  katalog:
+    ekip: Vitrin
+    haftalik_degisiklik: 6
+    veri_sahipligi: paylasilan
+    paylasilan_tablo: urunler
+    durumsuz_mu: true
+  arama:
+    ekip: Vitrin
+    haftalik_degisiklik: 9
+    veri_sahipligi: kendi
+    durumsuz_mu: true
+  yorum:
+    ekip: Vitrin
+    haftalik_degisiklik: 3
+    veri_sahipligi: kendi
+    durumsuz_mu: true
+  sepet:
+    ekip: Sepet-Odeme
+    haftalik_degisiklik: 7
+    veri_sahipligi: kendi
+    durumsuz_mu: false
+  odeme:
+    ekip: Sepet-Odeme
+    haftalik_degisiklik: 4
+    veri_sahipligi: paylasilan
+    paylasilan_tablo: siparisler
+    durumsuz_mu: false
+  kampanya:
+    ekip: Sepet-Odeme
+    haftalik_degisiklik: 12
+    veri_sahipligi: paylasilan
+    paylasilan_tablo: urunler
+    durumsuz_mu: true
+  siparis:
+    ekip: Lojistik
+    haftalik_degisiklik: 5
+    veri_sahipligi: paylasilan
+    paylasilan_tablo: siparisler
+    durumsuz_mu: false
+  stok:
+    ekip: Lojistik
+    haftalik_degisiklik: 4
+    veri_sahipligi: paylasilan
+    paylasilan_tablo: urunler
+    durumsuz_mu: false
+  kargo:
+    ekip: Lojistik
+    haftalik_degisiklik: 3
+    veri_sahipligi: kendi
+    durumsuz_mu: true
+  kullanici:
+    ekip: Platform
+    haftalik_degisiklik: 2
+    veri_sahipligi: kendi
+    durumsuz_mu: false
+  bildirim:
+    ekip: Platform
+    haftalik_degisiklik: 6
+    veri_sahipligi: kendi
+    durumsuz_mu: true
+  raporlama:
+    ekip: Platform
+    haftalik_degisiklik: 8
+    veri_sahipligi: kendi
+    durumsuz_mu: false
